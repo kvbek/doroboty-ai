@@ -2,6 +2,7 @@ import type { ReactNode, Ref } from "react";
 import { BackLink } from "@/components/back-link";
 import { ProcessTimeline } from "@/components/process-timeline";
 import { RecordSheet } from "@/components/record-sheet";
+import { ApplicationAnswer } from "./application-answer";
 import { CvAttachment } from "./cv-attachment";
 import { MatchScore } from "./match-score";
 import { stageLabels, type Application, type Stage } from "./model";
@@ -71,12 +72,7 @@ export function ApplicationRecord({
             {
               value: "answer",
               label: "Odpowiedź",
-              content: (
-                <>
-                  <h3>Przesłana aplikacja</h3>
-                  <p>{application.answer}</p>
-                </>
-              ),
+              content: <ApplicationAnswer application={application} />,
             },
             {
               value: "cv",

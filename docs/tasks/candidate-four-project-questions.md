@@ -339,3 +339,25 @@ None. All design-tree branches were settled in the review of 2026-11-25 (Q1–Q2
 ## Behavior register
 
 FEATURES.md reviewed. This specification itself changes no behavior. The entries listed in the acceptance criteria must be updated in the implementing change.
+
+## Implementation log
+
+### Ticket 01: extract the answer sections (2026-11-25)
+
+- The application form's answer area is now its own feature component. The page still owns the answer state, approval reset, validation focus target, draft and submission.
+- The first tab's content in the shared application record is now its own component, used by both the candidate and the employer views.
+- The shared `Field` label recipe moved out of the workspace module into its own module, so the new components do not import the workspace. The employer job editor imports it from there.
+- No copy, markup order, styling, route or stored data changed. FEATURES.md reviewed: no behavior change, no update needed.
+
+Verification that actually ran:
+
+- `./scripts/verify`: formatting, the design-system kit check (67 files, 6 kit tests), lint, types, 27 unit tests, the baseline packet and the production build all passed. All 34 browser journeys failed to start because Playwright Chromium is not provisioned on this machine (`chrome-headless-shell` missing). Per AGENTS.md it was not installed automatically. The browser journeys did not run.
+- A manual check in the dev server at 127.0.0.1:3001 covered the following:
+  - The application page rendered the answer section with identical markup (label, attributes, help text id).
+  - Submitting empty focused the answer field and showed the alert text with `aria-invalid`.
+  - Typing cleared the error. Editing the answer cleared approval.
+  - "Zapisz szkic" followed by a reload restored the answer.
+  - The candidate record and the employer record for the seeded example showed the "Odpowiedź" tab with the 26px "Przesłana aplikacja" heading. The employer note editor and the Match Score were intact, including at 375px.
+  - The employer job editor rendered its 12 fields.
+  - The console showed no errors. The test data was cleared from the browser afterwards.
+- Review: the diff only moves code. The rendered strings and attributes are unchanged.
