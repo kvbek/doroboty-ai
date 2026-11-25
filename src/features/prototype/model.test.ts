@@ -1,6 +1,21 @@
 import { describe, expect, it } from "vitest";
 import { initialState, transition, stateSchema, type State } from "./model";
+import { composeApplicationText, type ProjectDescription } from "./project-description";
 const time = "2026-11-03T10:00:00.000Z";
+const description: ProjectDescription = {
+  context: "Sklep internetowy z częściami rowerowymi, klienci nie znajdowali produktów",
+  confidentialClient: false,
+  companySize: "21_200",
+  duration: "3_6m",
+  teamSize: "2_5",
+  ownWork: "Napisanie kodu indeksowania i zestawu testów",
+  role: "member",
+  ownership: "Sposób indeksowania był moją decyzją, zakres ustalał lider",
+  effectType: "quality",
+  effectBefore: "18% wyszukiwań bez wyniku",
+  effectAfter: "7%",
+};
+const answer = composeApplicationText(description);
 function as(state: State, id: string) {
   return transition(state, { type: "select_person", id });
 }
@@ -13,7 +28,8 @@ function submitted() {
       jobId: s.jobs[0].id,
       notes: "Original notes",
       generated: "Generated copy",
-      answer: "Approved application with sufficient context.",
+      answer,
+      projectDescription: description,
       consent: true,
     },
     time,
@@ -28,12 +44,60 @@ describe("coherent browser scenario", () => {
       jobId: s.jobs[0].id,
       notes: "",
       generated: "",
-      answer: "Approved application with sufficient context.",
+      answer,
+      projectDescription: description,
       consent: false,
     };
     expect(() => transition(s, input, time)).toThrow("Zatwierdź");
     expect(() => transition(submitted(), { ...input, consent: true }, time)).toThrow("już wysłana");
     expect(s.applications).toHaveLength(1);
+  });
+  it("requires a complete Opis projektu whose text matches the composition", () => {
+    const s = as(initialState(), "candidate-anna");
+    const input = {
+      type: "submit" as const,
+      jobId: s.jobs[0].id,
+      notes: "",
+      generated: "",
+      answer,
+      projectDescription: description,
+      consent: true,
+    };
+    expect(() =>
+      transition(s, { ...input, projectDescription: { ...description, ownWork: "" } }, time),
+    ).toThrow("Odpowiedz na wszystkie 4 pytania.");
+    expect(() =>
+      transition(
+        s,
+        {
+          ...input,
+          projectDescription: { ...description, effectBefore: undefined, effectAfter: undefined },
+        },
+        time,
+      ),
+    ).toThrow("Odpowiedz na wszystkie 4 pytania.");
+    expect(() =>
+      transition(s, { ...input, answer: "Inny tekst niż złożony z odpowiedzi." }, time),
+    ).toThrow("nie zgadza się");
+    const sent = transition(s, input, time, "application-new").applications.at(-1)!;
+    expect(sent.projectDescription).toEqual(description);
+    expect(sent.answer).toBe(answer);
+  });
+  it("keeps applications sent before the four questions valid", () => {
+    const legacy = initialState();
+    expect(legacy.applications[0].projectDescription).toBeUndefined();
+    expect(stateSchema.safeParse(JSON.parse(JSON.stringify(legacy))).success).toBe(true);
+  });
+  it("stores a partial Opis projektu in the Szkic aplikacji", () => {
+    const s = transition(as(initialState(), "candidate-anna"), {
+      type: "draft",
+      jobId: initialState().jobs[1].id,
+      notes: "",
+      generated: "",
+      answer: "",
+      projectDescription: { context: "Tylko początek", role: "solo" },
+    });
+    expect(s.drafts[0].projectDescription).toEqual({ context: "Tylko początek", role: "solo" });
   });
   it("preserves approved sources while profile and notes evolve", () => {
     const s = submitted();

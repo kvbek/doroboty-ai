@@ -2,6 +2,13 @@ import { z } from "zod";
 import marketplace from "./data/marketplace.json" with { type: "json" };
 import people from "./data/people.json" with { type: "json" };
 import type { JobWithCompany } from "@/features/jobs/types";
+import {
+  composeApplicationText,
+  projectDescriptionDraftSchema,
+  projectDescriptionSchema,
+  type ProjectDescription,
+  type ProjectDescriptionDraft,
+} from "./project-description";
 
 const id = z
   .string()
@@ -115,6 +122,8 @@ const applicationSchema = z.object({
   answer: text.min(MIN_APPLICATION_ANSWER_LENGTH),
   sourceNotes: text,
   generatedAnswer: text,
+  /** Opis projektu; absent on applications sent before the four questions. */
+  projectDescription: projectDescriptionSchema.optional(),
   score: z.number().int().min(0).max(100),
   summary: text,
   stage: z.enum(stages),
@@ -129,6 +138,7 @@ const draftSchema = z.object({
   notes: text,
   generated: text,
   answer: text,
+  projectDescription: projectDescriptionDraftSchema.optional(),
 });
 export const stateSchema = z
   .object({
@@ -201,13 +211,21 @@ export type Action =
   | { type: "select_person"; id: string | null }
   | { type: "profile"; value: z.infer<typeof profileSchema> }
   | { type: "toggle_saved"; jobId: string }
-  | { type: "draft"; jobId: string; notes: string; generated: string; answer: string }
+  | {
+      type: "draft";
+      jobId: string;
+      notes: string;
+      generated: string;
+      answer: string;
+      projectDescription?: ProjectDescriptionDraft;
+    }
   | {
       type: "submit";
       jobId: string;
       notes: string;
       generated: string;
       answer: string;
+      projectDescription: ProjectDescription;
       consent: boolean;
     }
   | { type: "stage"; applicationId: string; stage: Stage; note: string }
@@ -295,6 +313,10 @@ export function transition(
     const p = candidate();
     const job = s.jobs.find((x) => x.id === action.jobId && x.publicationStatus === "published");
     if (!job) return fail("Oferta nie jest dostępna.");
+    const description = projectDescriptionSchema.safeParse(action.projectDescription);
+    if (!description.success) return fail("Odpowiedz na wszystkie 4 pytania.");
+    if (action.answer.trim() !== composeApplicationText(description.data))
+      fail("Tekst aplikacji nie zgadza się z odpowiedziami na pytania.");
     if (!action.consent) fail("Zatwierdź treść i zgodę na przesłanie aplikacji.");
     if (s.applications.some((x) => x.candidateId === p.id && x.jobId === job.id))
       fail("Aplikacja na tę ofertę została już wysłana.");
@@ -307,9 +329,10 @@ export function transition(
         jobTitle: job.title,
         candidateName: p.name,
         cv: p.cv,
-        answer: action.answer,
+        answer: action.answer.trim(),
         sourceNotes: action.notes,
         generatedAnswer: action.generated,
+        projectDescription: description.data,
         score: p.exampleScore,
         summary: p.exampleSummary,
         stage: "submitted",

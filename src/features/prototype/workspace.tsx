@@ -10,11 +10,22 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { JobCard } from "@/features/jobs/job-card";
 import { ApplicationOfferPreview } from "@/features/jobs/application-offer-preview";
 import { usePrototype } from "./store";
-import { currentPerson, publishedJobs, stageLabels, MIN_APPLICATION_ANSWER_LENGTH } from "./model";
+import { currentPerson, publishedJobs, stageLabels } from "./model";
 import { PageTitle, Empty, NotFound, Notice } from "./shell";
 import { CvAttachment } from "./cv-attachment";
 import { Field } from "./field";
-import { ApplicationAnswerField } from "./application-answer-field";
+import {
+  cleanProjectDescription,
+  projectFields,
+  ProjectDescriptionFields,
+  validateProjectDescription,
+  type ProjectFieldRefs,
+} from "./project-description-form";
+import {
+  composeApplicationText,
+  type ProjectDescription,
+  type ProjectDescriptionDraft,
+} from "./project-description";
 import { MatchScore } from "./match-score";
 import { RecruitingApplication } from "./recruiting-application";
 import { CandidateApplication } from "./candidate-application";
@@ -232,11 +243,15 @@ export function ApplyPage() {
   const draft = state.drafts.find((x) => x.jobId === job?.id && x.candidateId === person.id);
   const notes = draft?.notes ?? "";
   const generated = draft?.generated ?? "";
-  const [answer, setAnswer] = useState(draft?.answer ?? "");
+  /** Szkic aplikacji saved before the four questions: its text is shown, never sent. */
+  const legacyAnswer = draft && !draft.projectDescription ? draft.answer.trim() : "";
+  const [description, setDescription] = useState<ProjectDescriptionDraft>(
+    draft?.projectDescription ?? {},
+  );
   const [consent, setConsent] = useState(false);
   const [message, setMessage] = useState("");
   const [attempted, setAttempted] = useState(false);
-  const answerInput = useRef<HTMLTextAreaElement>(null);
+  const fieldRefs: ProjectFieldRefs = useRef({});
   const sendButton = useRef<HTMLButtonElement>(null);
   const submittedOnce = useRef(false);
   const [submitted, setSubmitted] = useState(false);
@@ -247,8 +262,9 @@ export function ApplyPage() {
     const timeout = window.setTimeout(() => navigate("/app/aplikacje?wyslano=1"), delay);
     return () => window.clearTimeout(timeout);
   }, [submitted, navigate]);
-  const answerLength = answer.trim().length;
-  const answerInvalid = attempted && answerLength < MIN_APPLICATION_ANSWER_LENGTH;
+  const cleaned = cleanProjectDescription(description);
+  const answer = composeApplicationText(cleaned);
+  const errors = attempted ? validateProjectDescription(description) : {};
   const consentInvalid = attempted && !consent;
   if (!job) return <NotFound />;
   const existing = state.applications.find(
@@ -267,15 +283,27 @@ export function ApplyPage() {
     e.preventDefault();
     if (submittedOnce.current) return;
     setAttempted(true);
-    if (answerLength < MIN_APPLICATION_ANSWER_LENGTH) {
-      answerInput.current?.focus();
+    const problems = validateProjectDescription(description);
+    const first = projectFields.find((field) => problems[field]);
+    if (first) {
+      fieldRefs.current[first]?.focus();
       return;
     }
     if (!consent) {
       document.getElementById("application-consent")?.focus();
       return;
     }
-    if (run({ type: "submit", jobId: job!.id, notes, generated, answer, consent })) {
+    if (
+      run({
+        type: "submit",
+        jobId: job!.id,
+        notes,
+        generated,
+        answer,
+        projectDescription: cleaned as ProjectDescription,
+        consent,
+      })
+    ) {
       submittedOnce.current = true;
       setSubmitted(true);
       if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
@@ -290,7 +318,7 @@ export function ApplyPage() {
       <BackLink to={`/oferty/${job.slug}`}>Wróć do oferty</BackLink>
       <header className="application-header">
         <h1>Aplikuj na ofertę</h1>
-        <p>Sprawdź ofertę i opowiedz, dlaczego pasujesz do tej roli.</p>
+        <p>Sprawdź ofertę i opisz jeden projekt lub inicjatywę, które pokazują Twoją pracę.</p>
       </header>
       <div className="application-layout">
         <ApplicationOfferPreview job={job} />
@@ -316,16 +344,41 @@ export function ApplyPage() {
               contextLabel="CV z Twojego profilu"
             />
           </section>
-          <ApplicationAnswerField
-            value={answer}
+          {legacyAnswer && (
+            <div className="application-form-section">
+              <Notice>
+                Ten szkic powstał przed wprowadzeniem 4 pytań. Twoja wcześniejsza odpowiedź nie
+                zostanie wysłana, ale możesz z niej skorzystać: „{legacyAnswer}”
+              </Notice>
+            </div>
+          )}
+          <ProjectDescriptionFields
+            value={description}
             onChange={(value) => {
-              setAnswer(value);
+              setDescription(value);
               setConsent(false);
             }}
+            errors={errors}
             disabled={submitted}
-            invalid={answerInvalid}
-            inputRef={answerInput}
+            fieldRefs={fieldRefs}
           />
+          <section
+            className="application-form-section application-text"
+            aria-labelledby="application-text-title"
+          >
+            <h3 id="application-text-title">Tekst aplikacji</h3>
+            <p className="application-help">
+              Ten tekst złożyliśmy wyłącznie z Twoich odpowiedzi. Nie dopisaliśmy ogólnych zdań, nie
+              zmieniliśmy Twojej roli i nie dodaliśmy liczb.
+            </p>
+            {answer ? (
+              <p className="application-text-preview">{answer}</p>
+            ) : (
+              <p className="application-text-preview application-text-empty">
+                Tekst pojawi się, gdy odpowiesz na pytania.
+              </p>
+            )}
+          </section>
           <div className="application-form-section application-submit">
             <label className="application-consent">
               <Checkbox
@@ -361,7 +414,16 @@ export function ApplyPage() {
                 disabled={submitted}
                 variant="outline"
                 onClick={() => {
-                  if (run({ type: "draft", jobId: job.id, notes, generated, answer }))
+                  if (
+                    run({
+                      type: "draft",
+                      jobId: job.id,
+                      notes,
+                      generated,
+                      answer: answer || legacyAnswer,
+                      projectDescription: cleaned,
+                    })
+                  )
                     setMessage("Szkic został zapisany.");
                 }}
               >

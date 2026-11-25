@@ -1,21 +1,54 @@
-import { test, expect, type Page } from "@playwright/test";
+import { test, expect, type Locator, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import { initialState } from "../../src/features/prototype/model";
+import {
+  composeApplicationText,
+  type ProjectDescription,
+} from "../../src/features/prototype/project-description";
 import { STORAGE_KEY } from "../../src/features/prototype/storage";
 import { readFile } from "node:fs/promises";
 async function choose(page: Page, name: string) {
   await page.goto("/#/auth/sign-in");
   await page.getByRole("button", { name: `Wejdź jako ${name}`, exact: true }).click();
 }
+const project: ProjectDescription = {
+  context: "Sklep internetowy z częściami rowerowymi, klienci nie znajdowali produktów",
+  confidentialClient: false,
+  companySize: "21_200",
+  duration: "3_6m",
+  teamSize: "2_5",
+  ownWork: "Napisanie kodu indeksowania i zestawu testów",
+  role: "member",
+  ownership: "Sposób indeksowania był moją decyzją, zakres ustalał lider",
+  effectType: "quality",
+  effectBefore: "18% wyszukiwań bez wyniku",
+  effectAfter: "7%",
+};
+const projectText = composeApplicationText(project);
+function approval(scope: Page | Locator) {
+  return scope.getByRole("checkbox", { name: "Zatwierdzam treść i przesłanie aplikacji" });
+}
+async function fillProject(scope: Page | Locator) {
+  await scope
+    .getByRole("textbox", { name: "Czego dotyczył projekt lub inicjatywa?", exact: true })
+    .fill(project.context);
+  await scope.getByRole("radio", { name: "21–200", exact: true }).check();
+  await scope.getByRole("radio", { name: "3–6 mies.", exact: true }).check();
+  await scope.getByRole("radio", { name: "2–5", exact: true }).check();
+  await scope
+    .getByRole("textbox", { name: "Co było Twoją własną pracą?", exact: true })
+    .fill(project.ownWork);
+  await scope.getByRole("radio", { name: "Jedna z kilku osób w zespole", exact: true }).check();
+  await scope.getByLabel("Co było Twoją decyzją, a co decyzją innych?").fill(project.ownership);
+  await scope.getByRole("radio", { name: "jakość", exact: true }).check();
+  await scope.getByLabel("Przed", { exact: true }).fill(project.effectBefore!);
+  await scope.getByLabel("Po", { exact: true }).fill(project.effectAfter!);
+}
 async function application(page: Page) {
   await choose(page, "Anna Kowalska");
   await page.goto("/#/aplikuj/ai-product-manager");
-  await page
-    .getByLabel("Dlaczego pasujesz do tej roli?")
-    .fill(
-      "Zaprojektowałam proces automatyzacji i przeprowadziłam badania użytkowników. Wynik: krótszy czas obsługi zgłoszeń o 30%.",
-    );
-  await page.getByRole("checkbox").check();
+  await fillProject(page);
+  await approval(page).check();
   await page.getByRole("button", { name: "Wyślij aplikację", exact: true }).click();
 }
 
@@ -62,10 +95,8 @@ for (const [name, filename] of [
       "target",
       "_blank",
     );
-    await page
-      .getByLabel("Dlaczego pasujesz do tej roli?")
-      .fill("Mam doświadczenie w rozwoju produktów i automatyzacji obsługi zgłoszeń.");
-    await page.getByRole("checkbox").check();
+    await fillProject(page);
+    await approval(page).check();
     await page.getByRole("button", { name: "Wyślij aplikację", exact: true }).click();
     await page.getByRole("link", { name: "AI Operations Specialist", exact: true }).click();
     await page.getByRole("tab", { name: "CV", exact: true }).click();
@@ -117,21 +148,24 @@ test("published job → saved offer/draft → submitted application → employer
   await page.getByRole("link", { name: "Product Designer do automatyzacji", exact: true }).click();
   await page.getByRole("button", { name: "Zapisz ofertę", exact: true }).click();
   await page.getByRole("link", { name: "Aplikuj", exact: true }).click();
-  const answer = page.getByLabel("Dlaczego pasujesz do tej roli?");
-  const draftAnswer =
-    "Przeprowadziłam badania z użytkownikami i wdrożyłam automatyzację. Czas obsługi skrócił się o 30%.";
+  const context = page.getByRole("textbox", {
+    name: "Czego dotyczył projekt lub inicjatywa?",
+    exact: true,
+  });
   await expect(page.getByLabel("Twoje notatki do aplikacji (opcjonalnie)")).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Przygotuj propozycję z AI" })).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Użyj propozycji" })).toHaveCount(0);
-  await answer.fill(draftAnswer);
+  await fillProject(page);
+  await expect(page.locator(".application-text-preview")).toHaveText(projectText);
   await page.getByRole("button", { name: "Zapisz szkic" }).click();
   await expect(page.getByRole("status")).toHaveText("Szkic został zapisany.");
   expect(
     await page.evaluate((key) => JSON.parse(localStorage.getItem(key)!).drafts.at(-1), STORAGE_KEY),
-  ).toMatchObject({ notes: "", generated: "", answer: draftAnswer });
+  ).toMatchObject({ notes: "", generated: "", answer: projectText, projectDescription: project });
   await page.reload();
-  await expect(answer).toHaveValue(draftAnswer);
-  await page.getByRole("checkbox").check();
+  await expect(context).toHaveValue(project.context);
+  await expect(page.getByRole("radio", { name: "jakość", exact: true })).toBeChecked();
+  await approval(page).check();
   await page.getByRole("button", { name: "Wyślij aplikację", exact: true }).click();
   await expect(page.getByText("Aplikacja została wysłana.", { exact: false })).toBeVisible();
   await page.reload();
@@ -141,6 +175,15 @@ test("published job → saved offer/draft → submitted application → employer
   await choose(page, "Karolina Wiśniewska");
   await page.getByRole("link", { name: "Kandydaci", exact: true }).click();
   await page.getByRole("link", { name: "Anna Kowalska", exact: true }).click();
+  const projectPanel = page.getByRole("tabpanel", { name: "Projekt", exact: true });
+  await expect(projectPanel).toContainText(project.ownWork);
+  await expect(projectPanel).toContainText("firma 21–200 osób · 3–6 mies. · zespół: 2–5");
+  await expect(projectPanel).toContainText("Jedna z kilku osób w zespole");
+  await expect(projectPanel).toContainText("18% wyszukiwań bez wyniku → 7%.");
+  await expect(projectPanel).toContainText(projectText);
+  await expect(
+    page.locator(".record-meta").getByText("Match Score: 84%", { exact: true }),
+  ).toBeVisible();
   await page
     .getByLabel("Notatka rekrutacyjna (widoczna pracodawcy)")
     .fill("Notatka pracodawcy — tylko panel firmy.");
@@ -314,29 +357,59 @@ test("public home and filters reflow at 320px with no external requests", async 
   await page.screenshot({ path: "artifacts/jobs-mobile.png", fullPage: true });
 });
 
-test("application submission explains short answers and missing approval without losing input", async ({
+test("application submission walks through missing answers and approval without losing input", async ({
   page,
 }) => {
   await choose(page, "Anna Kowalska");
   await page.goto("/#/aplikuj/ai-product-manager");
-  const answer = page.getByLabel("Dlaczego pasujesz do tej roli?");
   const send = page.getByRole("button", { name: "Wyślij aplikację", exact: true });
-  await answer.fill("krótka odpowiedź");
-  await page.getByRole("checkbox").check();
-  await expect(send).toBeEnabled();
+  const context = page.getByRole("textbox", {
+    name: "Czego dotyczył projekt lub inicjatywa?",
+    exact: true,
+  });
   await send.click();
-  await expect(page.getByRole("alert")).toContainText("Odpowiedź jest za krótka");
-  await expect(answer).toBeFocused();
-  await expect(answer).toHaveAttribute("aria-invalid", "true");
-  await expect(page.getByRole("checkbox")).toBeChecked();
-  await expect(answer).toHaveValue("krótka odpowiedź");
-  await answer.fill("Moje doświadczenie pasuje do odpowiedzialności opisanej w tej ofercie.");
+  await expect(context).toBeFocused();
+  await expect(context).toHaveAttribute("aria-invalid", "true");
+  await expect(page.locator("#project-context-error")).toHaveText(
+    "Odpowiedz na pytanie 1: opisz, czego dotyczył projekt lub inicjatywa (co najmniej 10 znaków).",
+  );
+  await expect(page.getByRole("alert")).toHaveCount(9);
+  await context.fill(project.context);
+  await send.click();
+  await expect(page.getByRole("radio", { name: "do 20 osób", exact: true })).toBeFocused();
+  await expect(page.getByRole("radiogroup", { name: "Wielkość firmy" })).toHaveAttribute(
+    "aria-invalid",
+    "true",
+  );
+  await page.keyboard.press("ArrowRight");
+  await expect(page.getByRole("radio", { name: "21–200", exact: true })).toBeChecked();
+  await page.getByRole("radio", { name: "3–6 mies.", exact: true }).check();
+  await page.getByRole("radio", { name: "2–5", exact: true }).check();
+  await send.click();
+  await expect(
+    page.getByRole("textbox", { name: "Co było Twoją własną pracą?", exact: true }),
+  ).toBeFocused();
+  await fillProject(page);
+  await page.getByRole("radio", { name: "nie mierzyliśmy", exact: true }).check();
+  await expect(page.getByLabel("Przed", { exact: true })).toHaveCount(0);
+  await send.click();
+  await expect(page.getByLabel("Kto tego używał i jak długo?")).toBeFocused();
+  await page.getByLabel("Kto tego używał i jak długo?").fill("Około 25 osób od 4 miesięcy");
+  await expect(page.locator(".application-text-preview")).toContainText(
+    "Nie mierzyliśmy. Około 25 osób od 4 miesięcy.",
+  );
   await send.click();
   await expect(page.getByRole("alert")).toHaveText(
     "Zatwierdź treść aplikacji i jej przesłanie pracodawcy.",
   );
-  await expect(page.getByRole("checkbox")).toBeFocused();
-  await page.getByRole("checkbox").check();
+  await expect(approval(page)).toBeFocused();
+  await approval(page).check();
+  await page
+    .getByRole("textbox", { name: "Co było Twoją własną pracą?", exact: true })
+    .fill(project.ownWork + " i dokumentacji");
+  await expect(approval(page)).not.toBeChecked();
+  await expect(context).toHaveValue(project.context);
+  await approval(page).check();
   await send.click();
   await expect(page.getByText("Aplikacja została wysłana.", { exact: false })).toBeVisible();
 });
@@ -368,9 +441,9 @@ for (const width of [1440, 375]) {
     await page.goto(`/#/aplikuj/${job.slug}`);
     await page.reload();
     const form = page.locator("main form");
-    const answer = page.getByLabel("Dlaczego pasujesz do tej roli?");
-    await expect(answer).toHaveValue(draft.answer);
-    await expect(form.getByRole("textbox")).toHaveCount(1);
+    await expect(form.getByRole("status").first()).toContainText(draft.answer);
+    await expect(form).toContainText("Ten szkic powstał przed wprowadzeniem 4 pytań.");
+    await expect(page.getByLabel("Dlaczego pasujesz do tej roli?")).toHaveCount(0);
     await expect(page.getByLabel("Twoje notatki do aplikacji (opcjonalnie)")).toHaveCount(0);
     await expect(page.getByRole("button", { name: "Przygotuj propozycję z AI" })).toHaveCount(0);
     await expect(page.getByRole("button", { name: "Użyj propozycji" })).toHaveCount(0);
@@ -379,45 +452,44 @@ for (const width of [1440, 375]) {
     await expect(page.locator("main")).not.toContainText(draft.generated);
     const cvSection = form.getByRole("region", { name: "Twoje CV", exact: true });
     await expect(cvSection).toBeVisible();
-    await expect(answer).toBeVisible();
     expect(
       await cvSection.evaluate((element) =>
         Boolean(
-          element.compareDocumentPosition(document.querySelector("textarea")!) &
+          element.compareDocumentPosition(document.querySelector("#project-context")!) &
           Node.DOCUMENT_POSITION_FOLLOWING,
         ),
       ),
     ).toBe(true);
-    await answer.focus();
+    await fillProject(form);
+    const after = page.getByLabel("Po", { exact: true });
+    await after.focus();
     await page.keyboard.press("Tab");
-    await expect(page.getByRole("checkbox")).toBeFocused();
+    await expect(approval(page)).toBeFocused();
     await page.keyboard.press("Tab");
     await expect(page.getByRole("button", { name: "Wyślij aplikację", exact: true })).toBeFocused();
     await page.keyboard.press("Tab");
     await expect(page.getByRole("button", { name: "Zapisz szkic", exact: true })).toBeFocused();
-    const editedAnswer = "Moja poprawiona odpowiedź opisuje doświadczenie potrzebne w tej roli.";
-    await answer.fill(editedAnswer);
-    await page.keyboard.press("Tab");
-    await page.keyboard.press("Tab");
-    await page.keyboard.press("Tab");
     await page.keyboard.press("Enter");
-    await expect(page.getByRole("status")).toHaveText("Szkic został zapisany.");
+    await expect(form.getByRole("status").last()).toHaveText("Szkic został zapisany.");
     expect(
       await page.evaluate(
         (key) => JSON.parse(localStorage.getItem(key)!).drafts.at(-1),
         STORAGE_KEY,
       ),
-    ).toEqual({ ...draft, answer: editedAnswer });
+    ).toEqual({ ...draft, answer: projectText, projectDescription: project });
     await page.reload();
-    await expect(answer).toHaveValue(editedAnswer);
+    await expect(
+      page.getByRole("textbox", { name: "Czego dotyczył projekt lub inicjatywa?", exact: true }),
+    ).toHaveValue(project.context);
+    await expect(form).not.toContainText("Ten szkic powstał przed wprowadzeniem 4 pytań.");
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
       true,
     );
     await page.screenshot({
-      path: `artifacts/application-simplified-${width}.png`,
+      path: `artifacts/application-four-questions-${width}.png`,
       fullPage: true,
     });
-    await answer.focus();
+    await after.focus();
     await page.keyboard.press("Tab");
     await page.keyboard.press("Space");
     await page.keyboard.press("Tab");
@@ -431,11 +503,12 @@ for (const width of [1440, 375]) {
     ).toMatchObject({
       sourceNotes: draft.notes,
       generatedAnswer: draft.generated,
-      answer: editedAnswer,
+      answer: projectText,
+      projectDescription: project,
     });
     await page.reload();
     await page.getByRole("link", { name: job.title, exact: true }).click();
-    await expect(page.locator("main")).toContainText(editedAnswer);
+    await expect(page.locator("main")).toContainText(projectText);
     await expect(page.locator("main")).not.toContainText(draft.notes);
     await expect(page.locator("main")).not.toContainText(draft.generated);
   });
@@ -698,7 +771,7 @@ test("process sheet keeps notes across keyboard tabs and saves stage history wit
   await expect(page.getByRole("link", { name: "Pobierz CV (PDF)", exact: true })).toHaveCount(0);
   const text = "Dopytać o decyzje dotyczące automatyzacji obsługi.";
   await note.fill(text);
-  const answer = page.getByRole("tab", { name: "Odpowiedź", exact: true });
+  const answer = page.getByRole("tab", { name: "Projekt", exact: true });
   const cv = page.getByRole("tab", { name: "CV", exact: true });
   await answer.focus();
   await page.keyboard.press("ArrowRight");
@@ -719,8 +792,8 @@ test("process sheet keeps notes across keyboard tabs and saves stage history wit
   );
   await page.keyboard.press("Home");
   await expect(answer).toBeFocused();
-  await expect(page.getByRole("tabpanel", { name: "Odpowiedź", exact: true })).toContainText(
-    "Przesłana aplikacja",
+  await expect(page.getByRole("tabpanel", { name: "Projekt", exact: true })).toContainText(
+    "Aplikacja wysłana przed wprowadzeniem 4 pytań.",
   );
   await expect(note).toHaveValue(text);
   await expect(preview).toHaveCount(0);
@@ -786,8 +859,8 @@ test("process sheet renders custom snapshots and long content on narrow screens"
       }),
     ).toBe(true);
   }
-  await page.getByRole("tab", { name: "Odpowiedź", exact: true }).click();
-  await expect(page.getByRole("tabpanel", { name: "Odpowiedź", exact: true })).toContainText(
+  await page.getByRole("tab", { name: "Projekt", exact: true }).click();
+  await expect(page.getByRole("tabpanel", { name: "Projekt", exact: true })).toContainText(
     record.answer,
   );
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
@@ -810,16 +883,19 @@ for (const width of [1280, 390]) {
     await expect(offer).toContainText("BrightLabs");
     await expect(offer).toContainText("Hybrydowo");
     const form = page.getByRole("form", { name: "Twoja aplikacja", exact: true });
-    const answer = form.getByLabel("Dlaczego pasujesz do tej roli?");
-    const text = "Prowadziłam badania i wdrożenie automatyzacji obsługi zgłoszeń w produkcie B2B.";
-    await answer.fill(text);
-    await form.getByRole("checkbox").check();
+    const answer = form.getByRole("textbox", {
+      name: "Czego dotyczył projekt lub inicjatywa?",
+      exact: true,
+    });
+    const text = project.context;
+    await fillProject(form);
+    await approval(form).check();
     const description = offer.locator("summary");
     await description.focus();
     await page.keyboard.press("Enter");
     await expect(offer.locator("[data-job-description]")).toBeVisible();
     await expect(answer).toHaveValue(text);
-    await expect(form.getByRole("checkbox")).toBeChecked();
+    await expect(approval(form)).toBeChecked();
     await page.keyboard.press("Enter");
     await expect(offer.locator("[data-job-description]")).toBeHidden();
     await expect(form.getByRole("region", { name: "Twoje CV", exact: true })).toContainText(
@@ -832,7 +908,8 @@ for (const width of [1280, 390]) {
     await form.getByRole("button", { name: "Zapisz szkic", exact: true }).click();
     await page.reload();
     await expect(answer).toHaveValue(text);
-    await expect(form.getByRole("checkbox")).not.toBeChecked();
+    await expect(form.getByRole("radio", { name: "2–5", exact: true })).toBeChecked();
+    await expect(approval(form)).not.toBeChecked();
     const accessibility = await new AxeBuilder({ page }).include(".application-page").analyze();
     expect(accessibility.violations).toEqual([]);
   });
@@ -845,19 +922,20 @@ for (const reducedMotion of ["no-preference", "reduce"] as const) {
     await page.emulateMedia({ reducedMotion });
     await choose(page, "Anna Kowalska");
     await page.goto("/#/aplikuj/ai-product-manager");
-    const answer = page.getByLabel("Dlaczego pasujesz do tej roli?");
+    const answer = page.getByRole("textbox", {
+      name: "Czego dotyczył projekt lub inicjatywa?",
+      exact: true,
+    });
     await answer.fill("krótko");
     await page.getByRole("button", { name: "Wyślij aplikację", exact: true }).click();
     await expect(
-      page.getByRole("alert").filter({ hasText: "Odpowiedź jest za krótka" }),
-    ).toContainText("Odpowiedź jest za krótka");
+      page.getByRole("alert").filter({ hasText: "Odpowiedz na pytanie 1" }),
+    ).toContainText("co najmniej 10 znaków");
     await expect(page.locator(".confetti-burst")).toHaveCount(0);
-    await answer.fill(
-      "Prowadziłam badania użytkowników i wdrożenie automatyzacji procesu obsługi.",
-    );
+    await fillProject(page);
     await page.getByRole("button", { name: "Zapisz szkic", exact: true }).click();
     await expect(page.locator(".confetti-burst")).toHaveCount(0);
-    await page.getByRole("checkbox").check();
+    await approval(page).check();
     await page.clock.install({ time: new Date("2026-11-03T10:00:00Z") });
     await page.clock.pauseAt(new Date("2026-11-03T10:00:01Z"));
     await page.getByRole("button", { name: "Wyślij aplikację", exact: true }).click();
@@ -927,7 +1005,7 @@ test("candidate record shares snapshot tabs while excluding employer notes and m
   await expect(page.locator("main")).not.toContainText(record.generatedAnswer);
   await expect(page.getByRole("textbox")).toHaveCount(0);
   await expect(page.getByRole("link", { name: "Pobierz CV (PDF)", exact: true })).toHaveCount(0);
-  await page.getByRole("tab", { name: "Odpowiedź", exact: true }).focus();
+  await page.getByRole("tab", { name: "Projekt", exact: true }).focus();
   await page.keyboard.press("ArrowRight");
   await expect(page.getByRole("tab", { name: "CV", exact: true })).toBeFocused();
   await expect(page.locator("iframe[title='Podgląd CV (PDF)']")).toHaveAttribute(
@@ -936,7 +1014,7 @@ test("candidate record shares snapshot tabs while excluding employer notes and m
   );
   await expect(page.locator("main")).not.toContainText(record.events[1].note);
   await page.keyboard.press("Home");
-  await expect(page.getByRole("tabpanel", { name: "Odpowiedź", exact: true })).toContainText(
+  await expect(page.getByRole("tabpanel", { name: "Projekt", exact: true })).toContainText(
     record.answer,
   );
   const trigger = page.getByRole("button", { name: "Wycofaj aplikację", exact: true });
@@ -990,8 +1068,8 @@ test("candidate snapshot supports custom CV and long content at desktop and mobi
       true,
     );
   }
-  await page.getByRole("tab", { name: "Odpowiedź", exact: true }).click();
-  await expect(page.getByRole("tabpanel", { name: "Odpowiedź", exact: true })).toContainText(
+  await page.getByRole("tab", { name: "Projekt", exact: true }).click();
+  await expect(page.getByRole("tabpanel", { name: "Projekt", exact: true })).toContainText(
     record.answer,
   );
 });

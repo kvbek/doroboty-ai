@@ -25,7 +25,15 @@ export function ApplicationRecord({
 }: {
   application: Pick<
     Application,
-    "candidateId" | "candidateName" | "jobTitle" | "stage" | "answer" | "cv" | "score" | "summary"
+    | "candidateId"
+    | "candidateName"
+    | "jobTitle"
+    | "stage"
+    | "answer"
+    | "projectDescription"
+    | "cv"
+    | "score"
+    | "summary"
   >;
   companyName: string;
   audience: "candidate" | "employer";
@@ -70,8 +78,8 @@ export function ApplicationRecord({
           label={candidate ? "Twoja wysłana aplikacja" : "Materiały kandydata"}
           sections={[
             {
-              value: "answer",
-              label: "Odpowiedź",
+              value: "project",
+              label: "Projekt",
               content: <ApplicationAnswer application={application} />,
             },
             {

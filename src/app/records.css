@@ -55,6 +55,39 @@
   font-size: 16px;
   line-height: 1.75;
 }
+.record-reading .record-caption {
+  font-size: 13px;
+  margin-bottom: 12px;
+}
+.record-reading .project-text-heading {
+  margin-top: 30px;
+}
+.project-view {
+  display: grid;
+  gap: 20px;
+}
+.project-view > div {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+.project-view dt {
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.5;
+}
+.project-view dd {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+  margin: 0;
+}
+.record-reading .project-view-meta,
+.project-view-meta {
+  color: var(--gui-text-muted);
+  font-size: 13px;
+  line-height: 1.6;
+}
 .record-section {
   padding: 24px 0;
   border-top: 1px solid #d8d5d1;

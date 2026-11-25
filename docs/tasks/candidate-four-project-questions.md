@@ -362,3 +362,28 @@ Verification that actually ran:
   - The console showed no errors. The test data was cleared from the browser afterwards.
 - Review: the diff only moves code. The rendered strings and attributes are unchanged.
 - Rerun after Playwright Chromium was provisioned with the user's approval (`npx playwright install chromium`, Chrome Headless Shell 153, project Playwright 1.63.0): `./scripts/verify` exited 0. All steps passed, including 27 unit tests and all 34 Chromium browser journeys.
+
+### Ticket 02: four questions through to the sent Aplikacja (2026-11-25)
+
+- **Domain.** A new module holds the shared Zod schemas: the complete Opis projektu, with effect rules and trimmed answers, and a partial draft variant. The same module holds the choice labels, the neutral composition `composeApplicationText`, and the summary helpers. Submit requires a complete Opis projektu and a text equal to its composition, and freezes both. The state version is unchanged and legacy applications parse.
+- **Form.** The application page replaces the free-text answer with "Dlaczego te pytania?", the four numbered questions on one page and a read-only "Tekst aplikacji" that updates live. Validation focuses the first missing answer in question order, then approval. Errors name the question. Any change clears approval.
+- **Choice groups.** The new host recipe `ChoiceGroup` is a named `radiogroup` fieldset of native radios with the ink selected state, documented in HOST-COMPONENTS.md.
+- **Records.** The first tab is now "Projekt" for both roles and shows the Opis projektu (definition list with a one-line choice summary) and the Tekst aplikacji. Legacy applications show their text with "Aplikacja wysłana przed wprowadzeniem 4 pytań." The Match Score stays in the employer header.
+- **Scope pulled forward from ticket 04.** "Zapisz szkic" stores the partial Opis projektu, so drafts are not lost between tickets. A version-1 draft without answers shows its earlier text as a notice, which is never sent and is kept until new answers are saved. Ticket 04 still adds the edited marker to drafts and its own regression.
+- **Ticket 01 component removed.** The single-answer component extracted in ticket 01 was deleted. The record's first-tab component now renders the Projekt tab.
+- **Behavior register.** FEATURES.md updates CAN-09, CAN-10, CAN-13, CAN-15 and EMP-08, plus the sources list.
+
+Verification that actually ran:
+
+- `./scripts/verify` exited 0.
+  - It covered formatting, the kit check, lint and types.
+  - 43 unit tests passed, 16 of them new: composition, schema, submit rules, legacy parsing and partial draft.
+  - The packet and build checks passed.
+  - All 34 Chromium journeys passed. They were rewritten for the four questions, including a validation focus walk with arrow-key radio selection, a legacy-draft import, and an employer "Projekt" tab assertion with the Match Score.
+- Manual browser checks:
+  - The application form at the pane width, and the employer "Projekt" tab at 375px and desktop, with no horizontal overflow.
+  - Test data was cleared afterwards.
+  - The full-page mobile test screenshot shows the fixed skip link mid-page. In the running app, focus after reload is on `body` and the skip link stays hidden (`top: -100px`), so this is a full-page capture artifact, not a product change.
+- Review findings fixed during the work:
+  - `aria-invalid` is invalid on a plain group, so choice groups use `role="radiogroup"`.
+  - The confidential-client checkbox had a duplicated accessible name. Its redundant `aria-label` was removed.
