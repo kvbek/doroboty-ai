@@ -361,3 +361,4 @@ Verification that actually ran:
   - The employer job editor rendered its 12 fields.
   - The console showed no errors. The test data was cleared from the browser afterwards.
 - Review: the diff only moves code. The rendered strings and attributes are unchanged.
+- Rerun after Playwright Chromium was provisioned with the user's approval (`npx playwright install chromium`, Chrome Headless Shell 153, project Playwright 1.63.0): `./scripts/verify` exited 0. All steps passed, including 27 unit tests and all 34 Chromium browser journeys.
