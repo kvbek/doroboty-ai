@@ -411,3 +411,19 @@ Verification that actually ran: `./scripts/verify` exited 0, with 44 unit tests 
 - an edited send, with the marker and the same `datetime` in the candidate's and the employer's "Projekt" tab, and the Match Score in the header.
 
 Existing journeys were updated for the new Tab stop and the additional text error.
+
+### Ticket 04: Szkic aplikacji with the Opis projektu (2026-12-05)
+
+- **No product code changed.** Tickets 02 and 03 already delivered draft storage of the partial Opis projektu, the text and `textEditedAt`, and the resume on return. This ticket adds the regressions. CAN-10 in FEATURES.md already describes the behavior, so the register was reviewed and needs no change.
+- **New unit tests (46 total):**
+  - a version-1 draft without the new fields parses unchanged;
+  - sending from it keeps the legacy notes and generated text and removes the draft;
+  - drafts reject unknown choices and a malformed edit time.
+- **New browser journey (36 total)** covers the following steps:
+  1. partial answers ("nie dotyczy", "Samodzielnie") with an edited text and approval, then "Zapisz szkic";
+  2. checking the stored draft;
+  3. a reload, which restores the answers, the choices, the text and the marker's exact `datetime`, with approval unchecked;
+  4. completing an unmeasured effect, where the edited text stays and the answers-changed notice appears;
+  5. sending, after which the draft list is empty and the snapshot keeps the edit time;
+  6. the "Projekt" tab, where the summary omits "nie dotyczy" and shows the usage sentence.
+- **Verification:** `./scripts/verify` exited 0, with 46 unit tests and 36 Chromium journeys.

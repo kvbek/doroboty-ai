@@ -162,6 +162,51 @@ describe("coherent browser scenario", () => {
       textEditedAt: time,
     });
   });
+  it("keeps legacy drafts valid and removes the Szkic aplikacji after sending", () => {
+    const legacy = as(initialState(), "candidate-anna");
+    legacy.drafts.push({
+      candidateId: "candidate-anna",
+      jobId: legacy.jobs[0].id,
+      notes: "Dawne notatki",
+      generated: "Dawna propozycja",
+      answer: "Odpowiedź sprzed czterech pytań",
+    });
+    const parsed = stateSchema.parse(JSON.parse(JSON.stringify(legacy)));
+    expect(parsed.drafts[0]).toEqual(legacy.drafts[0]);
+    const sent = transition(
+      parsed,
+      {
+        type: "submit",
+        jobId: parsed.jobs[0].id,
+        notes: "Dawne notatki",
+        generated: "Dawna propozycja",
+        answer,
+        projectDescription: description,
+        consent: true,
+      },
+      time,
+      "from-draft",
+    );
+    expect(sent.drafts).toHaveLength(0);
+    expect(sent.applications.at(-1)).toMatchObject({
+      sourceNotes: "Dawne notatki",
+      generatedAnswer: "Dawna propozycja",
+    });
+  });
+  it("rejects a Szkic aplikacji with unknown choices or a malformed edit time", () => {
+    const s = as(initialState(), "candidate-anna");
+    const draft = {
+      type: "draft" as const,
+      jobId: s.jobs[1].id,
+      notes: "",
+      generated: "",
+      answer: "",
+    };
+    expect(() =>
+      transition(s, { ...draft, projectDescription: { role: "boss" as never } }),
+    ).toThrow();
+    expect(() => transition(s, { ...draft, textEditedAt: "wczoraj" })).toThrow();
+  });
   it("preserves approved sources while profile and notes evolve", () => {
     const s = submitted();
     const app = s.applications.at(-1)!;

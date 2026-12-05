@@ -416,6 +416,74 @@ test("application submission walks through missing answers and approval without 
   await expect(page.getByText("Aplikacja została wysłana.", { exact: false })).toBeVisible();
 });
 
+test("Szkic aplikacji resumes partial answers, choices, edited text and marker after reload", async ({
+  page,
+}) => {
+  await choose(page, "Anna Kowalska");
+  await page.goto("/#/aplikuj/ai-product-manager");
+  const context = page.getByRole("textbox", {
+    name: "Czego dotyczył projekt lub inicjatywa?",
+    exact: true,
+  });
+  const text = page.getByRole("textbox", { name: "Tekst aplikacji", exact: true });
+  const marker = page.locator("form .edited-text-marker");
+  await context.fill(project.context);
+  await page.getByRole("radio", { name: "nie dotyczy", exact: true }).check();
+  await page.getByRole("radio", { name: "Samodzielnie", exact: true }).check();
+  const partial = `${project.context}. Rola: praca samodzielna. Własne zdanie kandydatki.`;
+  await text.fill(partial);
+  await expect(marker).toBeVisible();
+  const editedAt = await marker.locator("time").getAttribute("datetime");
+  await approval(page).check();
+  await page.getByRole("button", { name: "Zapisz szkic", exact: true }).click();
+  await expect(page.getByText("Szkic został zapisany.", { exact: true })).toBeVisible();
+  expect(
+    await page.evaluate((key) => JSON.parse(localStorage.getItem(key)!).drafts.at(-1), STORAGE_KEY),
+  ).toMatchObject({
+    answer: partial,
+    textEditedAt: editedAt,
+    projectDescription: {
+      context: project.context,
+      companySize: "not_applicable",
+      role: "solo",
+      confidentialClient: false,
+    },
+  });
+  await page.reload();
+  await expect(context).toHaveValue(project.context);
+  await expect(page.getByRole("radio", { name: "nie dotyczy", exact: true })).toBeChecked();
+  await expect(page.getByRole("radio", { name: "Samodzielnie", exact: true })).toBeChecked();
+  await expect(page.getByRole("radio", { name: "3–6 mies.", exact: true })).not.toBeChecked();
+  await expect(text).toHaveValue(partial);
+  await expect(marker.locator("time")).toHaveAttribute("datetime", editedAt!);
+  await expect(approval(page)).not.toBeChecked();
+  await page.getByRole("radio", { name: "3–6 mies.", exact: true }).check();
+  await page.getByRole("radio", { name: "tylko ja", exact: true }).check();
+  await page
+    .getByRole("textbox", { name: "Co było Twoją własną pracą?", exact: true })
+    .fill(project.ownWork);
+  await page.getByLabel("Co było Twoją decyzją, a co decyzją innych?").fill(project.ownership);
+  await page.getByRole("radio", { name: "nie mierzyliśmy", exact: true }).check();
+  await page.getByLabel("Kto tego używał i jak długo?").fill("Zespół obsługi przez pół roku");
+  await expect(text).toHaveValue(partial);
+  await expect(page.getByText("Twoje odpowiedzi zmieniły się po edycji tekstu.")).toBeVisible();
+  await approval(page).check();
+  await page.getByRole("button", { name: "Wyślij aplikację", exact: true }).click();
+  await expect(page.getByText("Aplikacja została wysłana.", { exact: false })).toBeVisible();
+  const stored = await page.evaluate((key) => JSON.parse(localStorage.getItem(key)!), STORAGE_KEY);
+  expect(stored.drafts).toEqual([]);
+  expect(stored.applications.at(-1)).toMatchObject({
+    answer: partial,
+    textEditedAt: editedAt,
+    projectDescription: { companySize: "not_applicable", effectType: "not_measured" },
+  });
+  await page.getByRole("link", { name: "AI Product Manager", exact: true }).click();
+  const panel = page.getByRole("tabpanel", { name: "Projekt", exact: true });
+  await expect(panel).toContainText("3–6 mies. · zespół: tylko ja");
+  await expect(panel).not.toContainText("nie dotyczy");
+  await expect(panel).toContainText("Nie mierzyliśmy. Zespół obsługi przez pół roku.");
+});
+
 test("edited Tekst aplikacji is marked for candidate and employer and can be recomposed", async ({
   page,
 }) => {
