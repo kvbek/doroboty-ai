@@ -253,6 +253,7 @@ export type Action =
       consent: boolean;
     }
   | { type: "save_description"; description: ProjectDescription; replaceId?: string }
+  | { type: "delete_description"; id: string }
   | { type: "stage"; applicationId: string; stage: Stage; note: string }
   | { type: "withdraw"; applicationId: string }
   | { type: "publish"; job: z.infer<typeof jobSchema> }
@@ -391,6 +392,13 @@ export function transition(
         description: parsed.data,
       });
     }
+  } else if (action.type === "delete_description") {
+    const p = candidate();
+    const index = s.savedDescriptions.findIndex(
+      (x) => x.id === action.id && x.candidateId === p.id,
+    );
+    if (index < 0) return fail("Nie znaleziono zapisanego opisu.");
+    s.savedDescriptions.splice(index, 1);
   } else if (action.type === "stage" || action.type === "withdraw") {
     const application = s.applications.find((x) => x.id === action.applicationId);
     if (!application) return fail("Nie znaleziono aplikacji.");

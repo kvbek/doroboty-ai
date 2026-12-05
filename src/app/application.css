@@ -448,3 +448,65 @@
 .save-description-dialog [data-slot="dialog-title"] {
   padding-right: 36px;
 }
+.saved-descriptions h2:focus-visible {
+  outline: 3px solid var(--gui-focus);
+  outline-offset: 4px;
+}
+.saved-description-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px;
+}
+.saved-description-head > div {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+.saved-description-head [data-slot="button"] {
+  flex-shrink: 0;
+  font-size: 14px;
+  line-height: 1.5;
+  letter-spacing: normal;
+}
+.saved-description-preview summary {
+  display: inline-flex;
+  align-items: center;
+  min-height: 36px;
+  margin-top: 6px;
+  padding: 4px 8px;
+  margin-inline: -8px;
+  border-radius: var(--pp-radius-small);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.saved-description-preview summary:hover {
+  background: var(--pp-fact);
+}
+.saved-description-preview summary:focus-visible {
+  outline: 3px solid var(--gui-focus);
+  outline-offset: 2px;
+}
+.saved-description-preview .project-view {
+  margin-top: 12px;
+  padding: 16px;
+  border: 1px solid var(--pp-line);
+  border-radius: var(--pp-radius);
+  background: var(--pp-paper);
+}
+.saved-description-preview .project-view p {
+  font-size: 14px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+.saved-description-preview summary {
+  gap: 6px;
+  list-style: none;
+}
+.saved-description-preview summary::-webkit-details-marker {
+  display: none;
+}
+.saved-description-preview[open] summary svg {
+  transform: rotate(180deg);
+}

@@ -477,3 +477,21 @@ Existing journeys were updated for the new Tab stop and the additional text erro
   - no reuse reference in the sent application.
 
   Visual checks are saved in `artifacts/p13-screens/09-*` and `10-*`.
+
+### Ticket 08: manage Zapisane opisy projektów on the profile (2026-12-05)
+
+- **Domain.** A candidate-only `delete_description` action removes one of the candidate's own items and never touches applications.
+- **Profile section.** The profile section is always shown. Each item, newest first, has:
+  - its name and save date;
+  - a native "Pokaż odpowiedzi" disclosure with a rotating chevron, showing the shared Opis projektu definition list (the same component as the "Projekt" tab);
+  - "Usuń", whose accessible name includes the item name.
+- **Deletion.**
+  - Deleting asks "Usunąć zapisany opis? Wysłane aplikacje się nie zmienią." through the existing ConfirmDialog. Cancel keeps the item.
+  - After deletion, focus moves to the next item's disclosure, else the previous one, else the section heading (`tabIndex=-1`). The section's own status region announces the change.
+  - With no items, the section shows: "Nie masz zapisanych opisów. Możesz zapisać opis podczas aplikowania na ofertę."
+  - No editing or renaming.
+- **Behavior register.** FEATURES.md updates CAN-03 and CAN-19.
+- **Verification.** `./scripts/verify` exited 0, with 52 unit tests and 40 Chromium journeys.
+  - The unit test covers ownership, the employer role and untouched applications.
+  - The new journey covers: the keyboard disclosure; cancelling and confirming deletion; focus on the next item, the previous item and the heading; the announcement; the empty state after reload; applications unchanged; and no overflow at 390px.
+  - Visual checks are saved in `artifacts/p13-screens/11-*` and `12-*`.

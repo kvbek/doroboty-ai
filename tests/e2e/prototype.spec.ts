@@ -561,6 +561,73 @@ test("a Zapisany opis projektu is copied into another application without changi
   ).toHaveCount(1);
 });
 
+test("profile previews and deletes Zapisane opisy projektów with focus and an empty state", async ({
+  page,
+}) => {
+  const state = initialState();
+  state.activePersonId = "candidate-anna";
+  state.savedDescriptions = ["Pierwszy", "Drugi", "Trzeci"].map((name, index) => ({
+    id: `saved-${index}`,
+    candidateId: "candidate-anna",
+    savedAt: `2026-11-1${index}T10:00:00.000Z`,
+    description: { ...project, context: `${name} projekt: ${project.context}` },
+  }));
+  state.applications[0] = {
+    ...state.applications[0],
+    projectDescription: { ...project, context: `Pierwszy projekt: ${project.context}` },
+  };
+  await page.goto("/");
+  await page.evaluate(({ key, raw }) => localStorage.setItem(key, raw), {
+    key: STORAGE_KEY,
+    raw: JSON.stringify(state),
+  });
+  await page.goto("/#/app/profil");
+  await page.reload();
+  const section = page.getByRole("region", { name: "Zapisane opisy projektów", exact: true });
+  const items = section.getByRole("listitem");
+  await expect(items).toHaveCount(3);
+  await expect(items.first()).toContainText("Trzeci projekt");
+  const firstPreview = items.first().locator("summary");
+  await firstPreview.focus();
+  await page.keyboard.press("Enter");
+  await expect(items.first().locator(".project-view")).toContainText(project.ownWork);
+  await expect(items.first().locator(".project-view")).toContainText(
+    "Jedna z kilku osób w zespole",
+  );
+  const deleteButton = (name: string) =>
+    section.getByRole("button", { name: new RegExp(`^Usuń: ${name} projekt`) });
+  const confirm = page.getByRole("alertdialog", { name: "Usunąć zapisany opis?" });
+  await deleteButton("Drugi").click();
+  await expect(confirm).toContainText("Wysłane aplikacje się nie zmienią.");
+  await confirm.getByRole("button", { name: "Anuluj", exact: true }).click();
+  await expect(items).toHaveCount(3);
+  await deleteButton("Drugi").click();
+  await confirm.getByRole("button", { name: "Usuń opis", exact: true }).click();
+  await expect(items).toHaveCount(2);
+  await expect(items.nth(1).locator("summary")).toBeFocused();
+  await expect(section.getByRole("status")).toHaveText(
+    "Usunięto zapisany opis projektu. Wysłane aplikacje się nie zmieniły.",
+  );
+  await deleteButton("Pierwszy").click();
+  await confirm.getByRole("button", { name: "Usuń opis", exact: true }).click();
+  await expect(items).toHaveCount(1);
+  await expect(items.first().locator("summary")).toBeFocused();
+  await deleteButton("Trzeci").click();
+  await confirm.getByRole("button", { name: "Usuń opis", exact: true }).click();
+  await expect(items).toHaveCount(0);
+  await expect(section.getByRole("heading", { name: "Zapisane opisy projektów" })).toBeFocused();
+  await expect(section).toContainText(
+    "Nie masz zapisanych opisów. Możesz zapisać opis podczas aplikowania na ofertę.",
+  );
+  await page.reload();
+  await expect(section).toContainText("Nie masz zapisanych opisów.");
+  const stored = await page.evaluate((key) => JSON.parse(localStorage.getItem(key)!), STORAGE_KEY);
+  expect(stored.savedDescriptions).toEqual([]);
+  expect(stored.applications).toEqual(state.applications);
+  await page.setViewportSize({ width: 390, height: 900 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+});
+
 test("vague own-work answers get a polite hint that never blocks sending", async ({ page }) => {
   await choose(page, "Anna Kowalska");
   await page.goto("/#/aplikuj/ai-product-manager");

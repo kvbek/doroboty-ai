@@ -252,6 +252,26 @@ describe("coherent browser scenario", () => {
       ),
     ).toThrow("Odpowiedz na wszystkie 4 pytania");
   });
+  it("deletes only the candidate's own Zapisany opis projektu and leaves applications untouched", () => {
+    let s = submitted();
+    s = transition(s, { type: "save_description", description }, time, "anna-1");
+    s = transition(
+      as(s, "candidate-marek"),
+      { type: "save_description", description },
+      time,
+      "marek-1",
+    );
+    const applications = structuredClone(s.applications);
+    expect(() => transition(s, { type: "delete_description", id: "anna-1" })).toThrow(
+      "Nie znaleziono zapisanego opisu.",
+    );
+    expect(() =>
+      transition(as(s, "employer-brightlabs"), { type: "delete_description", id: "anna-1" }),
+    ).toThrow("Wybierz profil kandydata.");
+    const after = transition(as(s, "candidate-anna"), { type: "delete_description", id: "anna-1" });
+    expect(after.savedDescriptions.map((x) => x.id)).toEqual(["marek-1"]);
+    expect(after.applications).toEqual(applications);
+  });
   it("validates Zapisane opisy projektów on import and defaults a missing list", () => {
     const legacy = JSON.parse(JSON.stringify(initialState()));
     delete legacy.savedDescriptions;
