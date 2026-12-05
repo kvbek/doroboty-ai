@@ -368,3 +368,53 @@
   background: var(--gui-color-1);
   color: var(--gui-text);
 }
+/* Save-to-account dialog: Poster People contour on the shared Base UI dialog. */
+.save-description-dialog {
+  max-width: min(520px, calc(100% - 2rem));
+  max-height: calc(100dvh - 48px);
+  overflow-y: auto;
+  gap: 16px;
+  padding: 24px;
+  border: 1px solid var(--pp-ink);
+  border-radius: var(--pp-radius-large);
+  background: var(--pp-surface);
+  box-shadow: none;
+}
+.project-save {
+  display: grid;
+  justify-items: start;
+  gap: 12px;
+}
+.project-save [data-slot="button"],
+.save-description-dialog [data-slot="button"] {
+  max-width: 100%;
+  white-space: normal;
+  font-size: 14px;
+  line-height: 1.5;
+  letter-spacing: normal;
+}
+.saved-descriptions h2 {
+  margin-bottom: 8px;
+}
+.saved-descriptions-list {
+  display: grid;
+  margin-top: 16px;
+  border-top: 1px solid var(--pp-line);
+}
+.saved-descriptions-list li {
+  display: grid;
+  gap: 4px;
+  padding-block: 14px;
+  border-bottom: 1px solid var(--pp-line);
+  min-width: 0;
+}
+.saved-descriptions-list strong {
+  font-size: 15px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.saved-descriptions-list span {
+  color: var(--gui-text-muted);
+  font-size: 13px;
+  line-height: 1.5;
+}

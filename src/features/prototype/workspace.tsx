@@ -12,6 +12,8 @@ import { ApplicationOfferPreview } from "@/features/jobs/application-offer-previ
 import { usePrototype } from "./store";
 import { currentPerson, publishedJobs, stageLabels, MIN_APPLICATION_ANSWER_LENGTH } from "./model";
 import { ApplicationTextField } from "./application-text-field";
+import { SaveDescriptionControl } from "./save-description";
+import { SavedDescriptionsSection } from "./saved-descriptions";
 import { PageTitle, Empty, NotFound, Notice } from "./shell";
 import { CvAttachment } from "./cv-attachment";
 import { Field } from "./field";
@@ -210,6 +212,11 @@ export function ProfilePage({ preview = false }: { preview?: boolean }) {
         </h2>
         <CvAttachment candidateId={person.id} fallbackText={person.cv} />
       </section>
+      <SavedDescriptionsSection
+        items={state.savedDescriptions
+          .filter((item) => item.candidateId === person.id)
+          .sort((a, b) => b.savedAt.localeCompare(a.savedAt))}
+      />
     </>
   );
 }
@@ -263,6 +270,7 @@ export function ApplyPage() {
   const [consent, setConsent] = useState(false);
   const [message, setMessage] = useState("");
   const [attempted, setAttempted] = useState(false);
+  const [descriptionChecked, setDescriptionChecked] = useState(false);
   const textInput = useRef<HTMLTextAreaElement>(null);
   const fieldRefs: ProjectFieldRefs = useRef({});
   const sendButton = useRef<HTMLButtonElement>(null);
@@ -282,7 +290,16 @@ export function ApplyPage() {
   const textEditedAt = edited ? edit.at : undefined;
   const answersChangedAfterEdit = edited && edit.composedAtEdit !== composed;
   const textInvalid = attempted && answer.trim().length < MIN_APPLICATION_ANSWER_LENGTH;
-  const errors = attempted ? validateProjectDescription(description) : {};
+  const errors = attempted || descriptionChecked ? validateProjectDescription(description) : {};
+  const savedDescriptions = state.savedDescriptions
+    .filter((item) => item.candidateId === person.id)
+    .sort((a, b) => b.savedAt.localeCompare(a.savedAt));
+  function focusFirstProblem() {
+    const problems = validateProjectDescription(description);
+    const first = projectFields.find((field) => problems[field]);
+    if (first) fieldRefs.current[first]?.focus();
+    return Boolean(first);
+  }
   const consentInvalid = attempted && !consent;
   if (!job) return <NotFound />;
   const existing = state.applications.find(
@@ -301,12 +318,7 @@ export function ApplyPage() {
     e.preventDefault();
     if (submittedOnce.current) return;
     setAttempted(true);
-    const problems = validateProjectDescription(description);
-    const first = projectFields.find((field) => problems[field]);
-    if (first) {
-      fieldRefs.current[first]?.focus();
-      return;
-    }
+    if (focusFirstProblem()) return;
     if (answer.trim().length < MIN_APPLICATION_ANSWER_LENGTH) {
       textInput.current?.focus();
       return;
@@ -386,6 +398,16 @@ export function ApplyPage() {
             errors={errors}
             disabled={submitted}
             fieldRefs={fieldRefs}
+          />
+          <SaveDescriptionControl
+            description={description}
+            saved={savedDescriptions}
+            disabled={submitted}
+            onInvalid={() => {
+              setDescriptionChecked(true);
+              focusFirstProblem();
+            }}
+            onSaved={setMessage}
           />
           <ApplicationTextField
             value={answer}

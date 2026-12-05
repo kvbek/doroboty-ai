@@ -439,3 +439,23 @@ Existing journeys were updated for the new Tab stop and the additional text erro
   - The unit tests cover matching, case and gender forms, and empty input.
   - The new journey covers: hint shown, focus kept, the describedby link and live region, hint cleared, and sending with the hint visible.
   - A visual check of the hint at 1280px and 390px is saved in `artifacts/p13-screens/06-podpowiedz-ogolniki-*.png`.
+
+### Ticket 06: save a Zapisany opis projektu to the account (2026-12-05)
+
+- **Domain.**
+  - The state gains `savedDescriptions`, with a default of `[]` when missing, so older saves import. Import validation checks for unique IDs, a known candidate, complete content and at most 10 per candidate.
+  - A candidate-only `save_description` action creates a new item or replaces one of the candidate's own items, setting `savedAt`. It rejects incomplete content, an 11th item and foreign or unknown IDs.
+  - `savedDescriptionName` cuts the context answer at a word boundary, at most 80 characters with "…".
+- **Form.** "Zapisz opis na koncie" sits below question 4.
+  - With incomplete answers it shows the question errors and focuses the first one, without the approval error.
+  - The first save stores at once. With saved items, a named Base UI dialog shows a stacked ChoiceGroup, newest first: "Zapisz jako nowy", or "Zastąp: {name}".
+  - At 10 items, "Zapisz jako nowy" is disabled with the limit text and the newest item is preselected.
+  - Success is announced in the existing status region. Saving never sends the application or changes the draft.
+- **ChoiceGroup.** It gains per-option `disabled` and a `stacked` layout for long labels.
+- **Profile.** A "Zapisane opisy projektów" section lists items with their name and save date. It renders only when items exist. Ticket 08 adds the preview, deletion and empty state.
+- **Behavior register.** FEATURES.md updates CAN-03 and CAN-09 and adds CAN-19.
+- **Verification.** `./scripts/verify` exited 0, with 51 unit tests and 38 Chromium journeys.
+  - The unit tests cover save, replace, the limit, ownership, the employer role, incomplete content, import validation and the missing-list default.
+  - The new journey covers: an incomplete save, the first save, Escape closing the dialog and restoring focus, save as new, replacing an item, the draft and application lists unchanged, the 10-item limit and the profile list.
+  - The legacy keyboard journey now includes the new Tab stop.
+  - Visual checks of the dialog and the profile section at 1280px and 390px are saved in `artifacts/p13-screens/07-*` and `08-*`.

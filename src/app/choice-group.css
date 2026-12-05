@@ -17,6 +17,14 @@
   flex-wrap: wrap;
   gap: 8px;
 }
+.choice-options-stacked {
+  flex-direction: column;
+  align-items: stretch;
+}
+.choice-options-stacked .choice-option,
+.choice-options-stacked .choice-option span {
+  width: 100%;
+}
 .choice-option {
   position: relative;
   display: inline-flex;

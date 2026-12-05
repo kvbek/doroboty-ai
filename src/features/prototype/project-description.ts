@@ -205,3 +205,12 @@ export function findVagueWord(text: string | undefined) {
   const value = (text ?? "").toLocaleLowerCase("pl-PL");
   return vagueWords.find((word) => value.includes(word));
 }
+
+/** Automatic name of a Zapisany opis projektu: the context answer cut at a word boundary. */
+export function savedDescriptionName(description: Pick<ProjectDescription, "context">, max = 80) {
+  const text = description.context.trim().replace(/\s+/g, " ");
+  if (text.length <= max) return text;
+  const cut = text.slice(0, max - 1);
+  const boundary = cut.lastIndexOf(" ");
+  return `${(boundary > max / 2 ? cut.slice(0, boundary) : cut).replace(/[\s,.;:–-]+$/, "")}…`;
+}

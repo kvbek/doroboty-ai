@@ -134,6 +134,14 @@ const applicationSchema = z.object({
     .min(1)
     .max(30),
 });
+export const MAX_SAVED_DESCRIPTIONS = 10;
+/** Zapisany opis projektu: a complete Opis projektu kept on the candidate's account. */
+const savedDescriptionSchema = z.object({
+  id,
+  candidateId: id,
+  savedAt: z.iso.datetime(),
+  description: projectDescriptionSchema,
+});
 const draftSchema = z.object({
   candidateId: id,
   jobId: id,
@@ -153,6 +161,7 @@ export const stateSchema = z
     applications: z.array(applicationSchema).max(2000),
     saved: z.array(z.object({ candidateId: id, jobId: id })).max(5000),
     drafts: z.array(draftSchema).max(1000),
+    savedDescriptions: z.array(savedDescriptionSchema).max(2000).default([]),
   })
   .superRefine((s, ctx) => {
     const problem = (message: string) => ctx.addIssue({ code: "custom", message });
@@ -197,6 +206,15 @@ export const stateSchema = z
         if (after.at < before.at) problem("Invalid event order");
       }
     }
+    if (new Set(s.savedDescriptions.map((x) => x.id)).size !== s.savedDescriptions.length)
+      problem("Duplicate identifiers");
+    const savedPerCandidate = new Map<string, number>();
+    for (const item of s.savedDescriptions) {
+      if (!candidates.has(item.candidateId)) problem("Invalid saved description reference");
+      savedPerCandidate.set(item.candidateId, (savedPerCandidate.get(item.candidateId) ?? 0) + 1);
+    }
+    if ([...savedPerCandidate.values()].some((count) => count > MAX_SAVED_DESCRIPTIONS))
+      problem("Too many saved descriptions");
     for (const list of [s.saved, s.drafts]) {
       const pairs = new Set<string>();
       for (const item of list) {
@@ -210,6 +228,7 @@ export const stateSchema = z
 export type State = z.infer<typeof stateSchema>;
 export type Person = State["people"][number];
 export type Application = State["applications"][number];
+export type SavedDescription = State["savedDescriptions"][number];
 export type Action =
   | { type: "select_person"; id: string | null }
   | { type: "profile"; value: z.infer<typeof profileSchema> }
@@ -233,6 +252,7 @@ export type Action =
       textEditedAt?: string;
       consent: boolean;
     }
+  | { type: "save_description"; description: ProjectDescription; replaceId?: string }
   | { type: "stage"; applicationId: string; stage: Stage; note: string }
   | { type: "withdraw"; applicationId: string }
   | { type: "publish"; job: z.infer<typeof jobSchema> }
@@ -349,6 +369,28 @@ export function transition(
       }),
     );
     s.drafts = s.drafts.filter((x) => !(x.candidateId === p.id && x.jobId === job.id));
+  } else if (action.type === "save_description") {
+    const p = candidate();
+    const parsed = projectDescriptionSchema.safeParse(action.description);
+    if (!parsed.success) return fail("Odpowiedz na wszystkie 4 pytania, aby zapisać opis.");
+    if (action.replaceId) {
+      const item = s.savedDescriptions.find(
+        (x) => x.id === action.replaceId && x.candidateId === p.id,
+      );
+      if (!item) return fail("Nie znaleziono zapisanego opisu.");
+      item.description = parsed.data;
+      item.savedAt = now;
+    } else {
+      const own = s.savedDescriptions.filter((x) => x.candidateId === p.id).length;
+      if (own >= MAX_SAVED_DESCRIPTIONS)
+        fail(`Masz już ${MAX_SAVED_DESCRIPTIONS} zapisanych opisów.`);
+      s.savedDescriptions.push({
+        id: newId,
+        candidateId: p.id,
+        savedAt: now,
+        description: parsed.data,
+      });
+    }
   } else if (action.type === "stage" || action.type === "withdraw") {
     const application = s.applications.find((x) => x.id === action.applicationId);
     if (!application) return fail("Nie znaleziono aplikacji.");

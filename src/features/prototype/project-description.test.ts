@@ -4,6 +4,7 @@ import {
   contextSummary,
   findVagueWord,
   projectDescriptionSchema,
+  savedDescriptionName,
   type ProjectDescription,
 } from "./project-description";
 
@@ -107,5 +108,21 @@ describe("vague-word hint", () => {
     expect(findVagueWord("Napisanie kodu indeksowania i testów")).toBeUndefined();
     expect(findVagueWord("")).toBeUndefined();
     expect(findVagueWord(undefined)).toBeUndefined();
+  });
+});
+
+describe("Zapisany opis projektu name", () => {
+  it("keeps short context answers and cuts long ones at a word boundary", () => {
+    expect(savedDescriptionName({ context: "  Krótki   opis projektu " })).toBe(
+      "Krótki opis projektu",
+    );
+    const name = savedDescriptionName({
+      context:
+        "W hurtowni elektrycznej handlowcy dobierali zamienniki z katalogu trzydziestu tysięcy produktów dziennie",
+    });
+    expect(name.length).toBeLessThanOrEqual(80);
+    expect(name).toBe(
+      "W hurtowni elektrycznej handlowcy dobierali zamienniki z katalogu trzydziestu…",
+    );
   });
 });
