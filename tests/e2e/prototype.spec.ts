@@ -493,6 +493,74 @@ test("a complete Opis projektu is saved to the account as new, replaced and limi
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
 
+test("a Zapisany opis projektu is copied into another application without changing it", async ({
+  page,
+}) => {
+  await choose(page, "Anna Kowalska");
+  await page.goto("/#/aplikuj/ai-product-manager");
+  await expect(page.getByRole("button", { name: "Użyj zapisanego opisu" })).toHaveCount(0);
+  await fillProject(page);
+  const text = page.getByRole("textbox", { name: "Tekst aplikacji", exact: true });
+  await text.fill(`${projectText} Własne zdanie.`);
+  await page.getByRole("button", { name: "Zapisz opis na koncie", exact: true }).click();
+  await approval(page).check();
+  await page.getByRole("button", { name: "Wyślij aplikację", exact: true }).click();
+  await expect(page.getByText("Aplikacja została wysłana.", { exact: false })).toBeVisible();
+  const before = await page.evaluate(
+    (key) => JSON.parse(localStorage.getItem(key)!).savedDescriptions,
+    STORAGE_KEY,
+  );
+  await page.goto("/#/aplikuj/ai-operations-specialist");
+  const context = page.getByRole("textbox", {
+    name: "Czego dotyczył projekt lub inicjatywa?",
+    exact: true,
+  });
+  await context.fill("Inny początek odpowiedzi kandydatki");
+  await page.getByRole("button", { name: "Użyj zapisanego opisu", exact: true }).click();
+  const picker = page.getByRole("dialog", { name: "Użyj zapisanego opisu" });
+  await expect(picker.getByRole("listitem")).toHaveCount(1);
+  await picker.getByRole("button", { name: /^Użyj: Sklep internetowy/ }).click();
+  const confirm = page.getByRole("alertdialog", { name: "Zastąpić obecne odpowiedzi?" });
+  await confirm.getByRole("button", { name: "Anuluj", exact: true }).click();
+  await expect(context).toHaveValue("Inny początek odpowiedzi kandydatki");
+  await page.getByRole("button", { name: "Użyj zapisanego opisu", exact: true }).click();
+  await picker.getByRole("button", { name: /^Użyj: Sklep internetowy/ }).click();
+  await confirm.getByRole("button", { name: "Zastąp odpowiedzi", exact: true }).click();
+  await expect(context).toHaveValue(project.context);
+  await expect(context).toBeFocused();
+  await expect(page.getByText("Wczytano zapisany opis projektu.", { exact: true })).toBeVisible();
+  await expect(page.getByRole("radio", { name: "jakość", exact: true })).toBeChecked();
+  await expect(text).toHaveValue(projectText);
+  await expect(page.locator("form .edited-text-marker")).toHaveCount(0);
+  await expect(approval(page)).not.toBeChecked();
+  await page.getByLabel("Po", { exact: true }).fill("5%");
+  await page.getByRole("button", { name: "Zapisz opis na koncie", exact: true }).click();
+  const saveDialog = page.getByRole("dialog", { name: "Zapisz opis na koncie" });
+  await expect(saveDialog.getByRole("radio", { name: /^Zastąp: Sklep internetowy/ })).toBeChecked();
+  await saveDialog.getByRole("button", { name: "Anuluj", exact: true }).click();
+  expect(
+    await page.evaluate(
+      (key) => JSON.parse(localStorage.getItem(key)!).savedDescriptions,
+      STORAGE_KEY,
+    ),
+  ).toEqual(before);
+  await approval(page).check();
+  await page.getByRole("button", { name: "Wyślij aplikację", exact: true }).click();
+  await expect(page.getByText("Aplikacja została wysłana.", { exact: false })).toBeVisible();
+  const sent = await page.evaluate(
+    (key) => JSON.parse(localStorage.getItem(key)!).applications.at(-1),
+    STORAGE_KEY,
+  );
+  expect(sent.projectDescription.effectAfter).toBe("5%");
+  expect(JSON.stringify(sent)).not.toContain(before[0].id);
+  await page.goto("/#/app/profil");
+  await expect(
+    page
+      .getByRole("region", { name: "Zapisane opisy projektów", exact: true })
+      .getByRole("listitem"),
+  ).toHaveCount(1);
+});
+
 test("vague own-work answers get a polite hint that never blocks sending", async ({ page }) => {
   await choose(page, "Anna Kowalska");
   await page.goto("/#/aplikuj/ai-product-manager");

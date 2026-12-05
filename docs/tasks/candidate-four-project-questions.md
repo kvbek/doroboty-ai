@@ -459,3 +459,21 @@ Existing journeys were updated for the new Tab stop and the additional text erro
   - The new journey covers: an incomplete save, the first save, Escape closing the dialog and restoring focus, save as new, replacing an item, the draft and application lists unchanged, the 10-item limit and the profile list.
   - The legacy keyboard journey now includes the new Tab stop.
   - Visual checks of the dialog and the profile section at 1280px and 390px are saved in `artifacts/p13-screens/07-*` and `08-*`.
+
+### Ticket 07: use a Zapisany opis projektu in an application (2026-12-05)
+
+- **Picker.** With saved descriptions, a "Zapisane opisy projektów" section between the explanation and question 1 offers "Użyj zapisanego opisu". It opens a named Base UI dialog listing the items newest first, each with an "Użyj" button whose accessible name includes the item name.
+- **Confirmation.** If the form has any answer, the existing ConfirmDialog asks "Zastąpić obecne odpowiedzi?". Cancel keeps the answers.
+- **Loading** copies the four answers, recomposes the Tekst aplikacji, clears the edited marker and approval, announces "Wczytano zapisany opis projektu." and focuses question 1.
+- **Copy semantics.** The form remembers the source, so "Zapisz opis na koncie" preselects replacing it. Form changes never alter the saved item. Sent applications store no reference, so employers cannot see reuse.
+- **No domain change.** No unit test was added because the copy and save semantics are covered by the ticket 06 domain tests and the new journey.
+- **Design fix.** The dialog title got right padding so it no longer touches the close button at 390px.
+- **Behavior register.** FEATURES.md updates CAN-09 and CAN-19.
+- **Verification.** `./scripts/verify` exited 0, with 51 unit tests and 39 Chromium journeys. The new journey covers:
+  - the picker hidden without saved items;
+  - a non-empty form, then cancelling and confirming the replacement;
+  - loaded values, focus, a recomposed text without the marker, and approval cleared;
+  - the save dialog preselecting the source, and the saved items unchanged after adjusting and sending;
+  - no reuse reference in the sent application.
+
+  Visual checks are saved in `artifacts/p13-screens/09-*` and `10-*`.

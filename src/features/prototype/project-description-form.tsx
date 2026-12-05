@@ -1,4 +1,4 @@
-import type { MutableRefObject } from "react";
+import type { MutableRefObject, ReactNode } from "react";
 import { ChoiceGroup } from "@/components/choice-group";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
@@ -100,12 +100,15 @@ export function ProjectDescriptionFields({
   errors,
   disabled,
   fieldRefs,
+  beforeQuestions,
 }: {
   value: ProjectDescriptionDraft;
   onChange: (value: ProjectDescriptionDraft) => void;
   errors: ProjectErrors;
   disabled: boolean;
   fieldRefs: ProjectFieldRefs;
+  /** Rendered between the explanation and question 1, e.g. the saved-description picker. */
+  beforeQuestions?: ReactNode;
 }) {
   const vagueWord = findVagueWord(value.ownWork);
   const set = <K extends keyof ProjectDescription>(key: K, item: ProjectDescriptionDraft[K]) =>
@@ -125,6 +128,7 @@ export function ProjectDescriptionFields({
           projekcie lub inicjatywie pokazują, co było Twoją pracą, i to one trafiają do firmy.
         </p>
       </section>
+      {beforeQuestions}
 
       <section className="application-form-section project-question" aria-labelledby="q1-title">
         <p className="project-step">Pytanie 1 z 4</p>

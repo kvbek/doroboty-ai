@@ -12,13 +12,14 @@ import { ApplicationOfferPreview } from "@/features/jobs/application-offer-previ
 import { usePrototype } from "./store";
 import { currentPerson, publishedJobs, stageLabels, MIN_APPLICATION_ANSWER_LENGTH } from "./model";
 import { ApplicationTextField } from "./application-text-field";
-import { SaveDescriptionControl } from "./save-description";
+import { SaveDescriptionControl, UseSavedDescriptionControl } from "./save-description";
 import { SavedDescriptionsSection } from "./saved-descriptions";
 import { PageTitle, Empty, NotFound, Notice } from "./shell";
 import { CvAttachment } from "./cv-attachment";
 import { Field } from "./field";
 import {
   cleanProjectDescription,
+  isProjectDescriptionEmpty,
   projectFields,
   ProjectDescriptionFields,
   validateProjectDescription,
@@ -271,6 +272,8 @@ export function ApplyPage() {
   const [message, setMessage] = useState("");
   const [attempted, setAttempted] = useState(false);
   const [descriptionChecked, setDescriptionChecked] = useState(false);
+  /** The Zapisany opis projektu last copied into the form, offered for replacement on save. */
+  const [loadedFromId, setLoadedFromId] = useState<string | undefined>();
   const textInput = useRef<HTMLTextAreaElement>(null);
   const fieldRefs: ProjectFieldRefs = useRef({});
   const sendButton = useRef<HTMLButtonElement>(null);
@@ -398,10 +401,26 @@ export function ApplyPage() {
             errors={errors}
             disabled={submitted}
             fieldRefs={fieldRefs}
+            beforeQuestions={
+              <UseSavedDescriptionControl
+                saved={savedDescriptions}
+                formHasAnswers={!isProjectDescriptionEmpty(description)}
+                disabled={submitted}
+                onUse={(item) => {
+                  setDescription(structuredClone(item.description));
+                  setEdit(null);
+                  setConsent(false);
+                  setLoadedFromId(item.id);
+                  setMessage("Wczytano zapisany opis projektu.");
+                  window.setTimeout(() => fieldRefs.current.context?.focus(), 0);
+                }}
+              />
+            }
           />
           <SaveDescriptionControl
             description={description}
             saved={savedDescriptions}
+            preselectId={loadedFromId}
             disabled={submitted}
             onInvalid={() => {
               setDescriptionChecked(true);

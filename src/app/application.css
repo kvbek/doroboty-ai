@@ -418,3 +418,33 @@
   font-size: 13px;
   line-height: 1.5;
 }
+.project-use-saved {
+  display: grid;
+  justify-items: start;
+  gap: 12px;
+}
+.project-use-saved h3 {
+  margin-bottom: 0;
+}
+.project-use-saved [data-slot="button"] {
+  max-width: 100%;
+  white-space: normal;
+  font-size: 14px;
+  line-height: 1.5;
+  letter-spacing: normal;
+}
+.saved-descriptions-list .saved-description-choice {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+}
+.saved-description-choice strong {
+  min-width: 0;
+}
+.saved-description-choice [data-slot="button"] {
+  flex-shrink: 0;
+}
+.save-description-dialog [data-slot="dialog-title"] {
+  padding-right: 36px;
+}

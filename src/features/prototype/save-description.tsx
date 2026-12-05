@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { ChoiceGroup } from "@/components/choice-group";
+import { ConfirmDialog } from "@/components/confirm-dialog";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -129,6 +130,89 @@ export function SaveDescriptionControl({
           </DialogFooter>
         </DialogContent>
       </Dialog>
+    </section>
+  );
+}
+
+/**
+ * "Użyj zapisanego opisu": copies one of the candidate's Zapisane opisy projektów into the four
+ * questions. Replacing answers already in the form asks for confirmation first.
+ */
+export function UseSavedDescriptionControl({
+  saved,
+  formHasAnswers,
+  disabled,
+  onUse,
+}: {
+  saved: SavedDescription[];
+  formHasAnswers: boolean;
+  disabled: boolean;
+  onUse: (item: SavedDescription) => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const [pending, setPending] = useState<SavedDescription | null>(null);
+  if (!saved.length) return null;
+  return (
+    <section
+      className="application-form-section project-use-saved"
+      aria-labelledby="project-use-saved-title"
+    >
+      <h3 id="project-use-saved-title" className="project-use-saved-title">
+        Zapisane opisy projektów
+      </h3>
+      <p className="application-help">
+        Masz zapisane opisy. Możesz wczytać jeden i dopasować go do tej oferty; zapisany opis się
+        nie zmieni.
+      </p>
+      <Button type="button" variant="outline" disabled={disabled} onClick={() => setOpen(true)}>
+        Użyj zapisanego opisu
+      </Button>
+      <Dialog open={open} onOpenChange={setOpen}>
+        <DialogContent className="save-description-dialog">
+          <DialogTitle>Użyj zapisanego opisu</DialogTitle>
+          <DialogDescription>
+            Wybierz opis, który pasuje do tej oferty. Odpowiedzi skopiujemy do formularza.
+          </DialogDescription>
+          <ul className="saved-descriptions-list">
+            {saved.map((item) => (
+              <li key={item.id} className="saved-description-choice">
+                <strong>{savedDescriptionName(item.description)}</strong>
+                <Button
+                  type="button"
+                  variant="outline"
+                  aria-label={`Użyj: ${savedDescriptionName(item.description)}`}
+                  onClick={() => {
+                    setOpen(false);
+                    if (formHasAnswers) setPending(item);
+                    else onUse(item);
+                  }}
+                >
+                  Użyj
+                </Button>
+              </li>
+            ))}
+          </ul>
+          <DialogFooter>
+            <Button type="button" variant="outline" onClick={() => setOpen(false)}>
+              Anuluj
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+      <ConfirmDialog
+        open={pending !== null}
+        onOpenChange={(value) => {
+          if (!value) setPending(null);
+        }}
+        title="Zastąpić obecne odpowiedzi?"
+        description="Odpowiedzi w formularzu zostaną zastąpione zapisanym opisem. Tekst aplikacji złożymy od nowa."
+        label="Zastąp odpowiedzi"
+        pending={false}
+        onConfirm={() => {
+          if (pending) onUse(pending);
+          setPending(null);
+        }}
+      />
     </section>
   );
 }
