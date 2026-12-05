@@ -427,3 +427,15 @@ Existing journeys were updated for the new Tab stop and the additional text erro
   5. sending, after which the draft list is empty and the snapshot keeps the edit time;
   6. the "Projekt" tab, where the summary omits "nie dotyczy" and shows the usage sentence.
 - **Verification:** `./scripts/verify` exited 0, with 46 unit tests and 36 Chromium journeys.
+
+### Ticket 05: vague-word hint in question 2 (2026-12-05)
+
+- **Domain.** The domain module now holds the shared `vagueWords` list from the P13 reference, in masculine and feminine forms, and `findVagueWord`, which matches case-insensitively in pl-PL.
+- **Hint.** Question 2 shows "To brzmi ogólnie („{słowo}”). Co konkretnie było Twoją pracą? Rekruter zobaczy dokładnie te słowa." under the field.
+  - The hint is announced through an always-present `aria-live="polite"` region, without a `status` role, so existing status queries stay unambiguous. It is also added to the field's `aria-describedby`.
+  - Focus stays in the field, and the hint never blocks sending.
+- **Behavior register.** FEATURES.md updates CAN-09.
+- **Verification.** `./scripts/verify` exited 0, with 48 unit tests and 37 Chromium journeys.
+  - The unit tests cover matching, case and gender forms, and empty input.
+  - The new journey covers: hint shown, focus kept, the describedby link and live region, hint cleared, and sending with the hint visible.
+  - A visual check of the hint at 1280px and 390px is saved in `artifacts/p13-screens/06-podpowiedz-ogolniki-*.png`.

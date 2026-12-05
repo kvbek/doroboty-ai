@@ -11,6 +11,7 @@ import {
   durations,
   effectTypeLabels,
   effectTypes,
+  findVagueWord,
   MIN_CONTEXT_LENGTH,
   MIN_OWN_WORK_LENGTH,
   MIN_OWNERSHIP_LENGTH,
@@ -106,6 +107,7 @@ export function ProjectDescriptionFields({
   disabled: boolean;
   fieldRefs: ProjectFieldRefs;
 }) {
+  const vagueWord = findVagueWord(value.ownWork);
   const set = <K extends keyof ProjectDescription>(key: K, item: ProjectDescriptionDraft[K]) =>
     onChange({ ...value, [key]: item });
   const register =
@@ -201,7 +203,11 @@ export function ProjectDescriptionFields({
           id="project-own-work"
           ref={register("ownWork")}
           aria-labelledby="q2-title"
-          aria-describedby={described("q2-hint", errors.ownWork && "project-own-work-error")}
+          aria-describedby={described(
+            "q2-hint",
+            vagueWord && "project-own-work-nudge",
+            errors.ownWork && "project-own-work-error",
+          )}
           aria-invalid={errors.ownWork ? true : undefined}
           maxLength={PROJECT_TEXT_MAX}
           rows={3}
@@ -209,6 +215,14 @@ export function ProjectDescriptionFields({
           value={value.ownWork ?? ""}
           onChange={(event) => set("ownWork", event.target.value)}
         />
+        <div aria-live="polite" className="project-nudge-region">
+          {vagueWord && (
+            <p id="project-own-work-nudge" className="project-nudge">
+              To brzmi ogólnie („{vagueWord}”). Co konkretnie było Twoją pracą? Rekruter zobaczy
+              dokładnie te słowa.
+            </p>
+          )}
+        </div>
         <ErrorText id="project-own-work-error" error={errors.ownWork} />
       </section>
 

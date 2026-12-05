@@ -177,3 +177,31 @@ export function contextSummary(description: ProjectDescriptionDraft) {
     .filter(Boolean)
     .join(" · ");
 }
+
+/** Vague phrases from the P13 reference that hide what the candidate personally did. */
+export const vagueWords = [
+  "współtworzyłem",
+  "współtworzyłam",
+  "uczestniczyłem",
+  "uczestniczyłam",
+  "braliśmy udział",
+  "brałem udział",
+  "brałam udział",
+  "pomagałem",
+  "pomagałam",
+  "wspierałem",
+  "wspierałam",
+  "koordynowałem",
+  "koordynowałam",
+  "byłem zaangażowany",
+  "byłam zaangażowana",
+  "odpowiadałem za wiele",
+  "odpowiadałam za wiele",
+  "różne zadania",
+] as const;
+
+/** The first vague phrase found in the answer, matched case-insensitively, or undefined. */
+export function findVagueWord(text: string | undefined) {
+  const value = (text ?? "").toLocaleLowerCase("pl-PL");
+  return vagueWords.find((word) => value.includes(word));
+}

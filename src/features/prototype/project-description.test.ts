@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   composeApplicationText,
   contextSummary,
+  findVagueWord,
   projectDescriptionSchema,
   type ProjectDescription,
 } from "./project-description";
@@ -92,5 +93,19 @@ describe("Opis projektu schema", () => {
     expect(contextSummary({ ...base, companySize: "21_200" })).toBe(
       "firma 21–200 osób · 3–6 mies. · zespół: 6–15 · klient poufny",
     );
+  });
+});
+
+describe("vague-word hint", () => {
+  it("finds listed phrases case-insensitively, in masculine and feminine forms", () => {
+    expect(findVagueWord("Uczestniczyłem w projekcie wdrożenia")).toBe("uczestniczyłem");
+    expect(findVagueWord("Na co dzień POMAGAŁAM zespołowi")).toBe("pomagałam");
+    expect(findVagueWord("Robiłam różne zadania przy modelu")).toBe("różne zadania");
+    expect(findVagueWord("Braliśmy udział w hackathonie")).toBe("braliśmy udział");
+  });
+  it("returns nothing for concrete answers or empty input", () => {
+    expect(findVagueWord("Napisanie kodu indeksowania i testów")).toBeUndefined();
+    expect(findVagueWord("")).toBeUndefined();
+    expect(findVagueWord(undefined)).toBeUndefined();
   });
 });

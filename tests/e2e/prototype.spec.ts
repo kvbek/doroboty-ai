@@ -416,6 +416,29 @@ test("application submission walks through missing answers and approval without 
   await expect(page.getByText("Aplikacja została wysłana.", { exact: false })).toBeVisible();
 });
 
+test("vague own-work answers get a polite hint that never blocks sending", async ({ page }) => {
+  await choose(page, "Anna Kowalska");
+  await page.goto("/#/aplikuj/ai-product-manager");
+  await fillProject(page);
+  const ownWork = page.getByRole("textbox", { name: "Co było Twoją własną pracą?", exact: true });
+  const nudge = page.locator("#project-own-work-nudge");
+  await expect(nudge).toHaveCount(0);
+  await ownWork.fill("Uczestniczyłam w przygotowaniu wyszukiwarki");
+  await expect(nudge).toHaveText(
+    "To brzmi ogólnie („uczestniczyłam”). Co konkretnie było Twoją pracą? Rekruter zobaczy dokładnie te słowa.",
+  );
+  await expect(ownWork).toBeFocused();
+  await expect(ownWork).toHaveAttribute("aria-describedby", /project-own-work-nudge/);
+  await expect(nudge.locator("..")).toHaveAttribute("aria-live", "polite");
+  await ownWork.fill("Zbudowanie indeksu i napisanie testów wyszukiwarki");
+  await expect(nudge).toHaveCount(0);
+  await ownWork.fill("Pomagałam przy testach wyszukiwarki");
+  await expect(nudge).toContainText("pomagałam");
+  await approval(page).check();
+  await page.getByRole("button", { name: "Wyślij aplikację", exact: true }).click();
+  await expect(page.getByText("Aplikacja została wysłana.", { exact: false })).toBeVisible();
+});
+
 test("Szkic aplikacji resumes partial answers, choices, edited text and marker after reload", async ({
   page,
 }) => {

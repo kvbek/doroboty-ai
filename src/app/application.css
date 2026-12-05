@@ -194,6 +194,15 @@
 .project-question .error-message {
   margin-top: 10px;
 }
+.project-nudge {
+  margin-top: 10px;
+  padding: 10px 14px;
+  border: 1px solid var(--pp-ink);
+  border-radius: var(--pp-radius-small);
+  background: var(--pp-fact);
+  font-size: 13px;
+  line-height: 1.6;
+}
 .project-confidential {
   margin-top: 16px;
 }
