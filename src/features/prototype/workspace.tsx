@@ -10,7 +10,8 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { JobCard } from "@/features/jobs/job-card";
 import { ApplicationOfferPreview } from "@/features/jobs/application-offer-preview";
 import { usePrototype } from "./store";
-import { currentPerson, publishedJobs, stageLabels } from "./model";
+import { currentPerson, publishedJobs, stageLabels, MIN_APPLICATION_ANSWER_LENGTH } from "./model";
+import { ApplicationTextField } from "./application-text-field";
 import { PageTitle, Empty, NotFound, Notice } from "./shell";
 import { CvAttachment } from "./cv-attachment";
 import { Field } from "./field";
@@ -234,6 +235,7 @@ export function SavedPage() {
     </>
   );
 }
+type TextEdit = { text: string; at: string; composedAtEdit: string };
 export function ApplyPage() {
   const { slug } = useParams();
   const { state, run } = usePrototype();
@@ -248,9 +250,20 @@ export function ApplyPage() {
   const [description, setDescription] = useState<ProjectDescriptionDraft>(
     draft?.projectDescription ?? {},
   );
+  /** Candidate's own text; null while the Tekst aplikacji follows the answers. */
+  const [edit, setEdit] = useState<TextEdit | null>(() =>
+    draft?.projectDescription && draft.textEditedAt
+      ? {
+          text: draft.answer,
+          at: draft.textEditedAt,
+          composedAtEdit: composeApplicationText(cleanProjectDescription(draft.projectDescription)),
+        }
+      : null,
+  );
   const [consent, setConsent] = useState(false);
   const [message, setMessage] = useState("");
   const [attempted, setAttempted] = useState(false);
+  const textInput = useRef<HTMLTextAreaElement>(null);
   const fieldRefs: ProjectFieldRefs = useRef({});
   const sendButton = useRef<HTMLButtonElement>(null);
   const submittedOnce = useRef(false);
@@ -263,7 +276,12 @@ export function ApplyPage() {
     return () => window.clearTimeout(timeout);
   }, [submitted, navigate]);
   const cleaned = cleanProjectDescription(description);
-  const answer = composeApplicationText(cleaned);
+  const composed = composeApplicationText(cleaned);
+  const answer = edit ? edit.text : composed;
+  const edited = edit !== null && edit.text.trim() !== composed;
+  const textEditedAt = edited ? edit.at : undefined;
+  const answersChangedAfterEdit = edited && edit.composedAtEdit !== composed;
+  const textInvalid = attempted && answer.trim().length < MIN_APPLICATION_ANSWER_LENGTH;
   const errors = attempted ? validateProjectDescription(description) : {};
   const consentInvalid = attempted && !consent;
   if (!job) return <NotFound />;
@@ -289,6 +307,10 @@ export function ApplyPage() {
       fieldRefs.current[first]?.focus();
       return;
     }
+    if (answer.trim().length < MIN_APPLICATION_ANSWER_LENGTH) {
+      textInput.current?.focus();
+      return;
+    }
     if (!consent) {
       document.getElementById("application-consent")?.focus();
       return;
@@ -301,6 +323,7 @@ export function ApplyPage() {
         generated,
         answer,
         projectDescription: cleaned as ProjectDescription,
+        textEditedAt,
         consent,
       })
     ) {
@@ -355,6 +378,8 @@ export function ApplyPage() {
           <ProjectDescriptionFields
             value={description}
             onChange={(value) => {
+              // An edit equal to the old composition is not a real edit: keep following the answers.
+              if (edit && edit.text.trim() === composed) setEdit(null);
               setDescription(value);
               setConsent(false);
             }}
@@ -362,23 +387,23 @@ export function ApplyPage() {
             disabled={submitted}
             fieldRefs={fieldRefs}
           />
-          <section
-            className="application-form-section application-text"
-            aria-labelledby="application-text-title"
-          >
-            <h3 id="application-text-title">Tekst aplikacji</h3>
-            <p className="application-help">
-              Ten tekst złożyliśmy wyłącznie z Twoich odpowiedzi. Nie dopisaliśmy ogólnych zdań, nie
-              zmieniliśmy Twojej roli i nie dodaliśmy liczb.
-            </p>
-            {answer ? (
-              <p className="application-text-preview">{answer}</p>
-            ) : (
-              <p className="application-text-preview application-text-empty">
-                Tekst pojawi się, gdy odpowiesz na pytania.
-              </p>
-            )}
-          </section>
+          <ApplicationTextField
+            value={answer}
+            editedAt={textEditedAt}
+            answersChanged={answersChangedAfterEdit}
+            onChange={(value) => {
+              setEdit({ text: value, at: new Date().toISOString(), composedAtEdit: composed });
+              setConsent(false);
+            }}
+            onRecompose={() => {
+              setEdit(null);
+              setConsent(false);
+              window.setTimeout(() => textInput.current?.focus(), 0);
+            }}
+            disabled={submitted}
+            invalid={textInvalid}
+            inputRef={textInput}
+          />
           <div className="application-form-section application-submit">
             <label className="application-consent">
               <Checkbox
@@ -420,8 +445,9 @@ export function ApplyPage() {
                       jobId: job.id,
                       notes,
                       generated,
-                      answer: answer || legacyAnswer,
+                      answer: edited ? answer : composed || legacyAnswer,
                       projectDescription: cleaned,
+                      textEditedAt,
                     })
                   )
                     setMessage("Szkic został zapisany.");

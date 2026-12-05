@@ -124,6 +124,8 @@ const applicationSchema = z.object({
   generatedAnswer: text,
   /** Opis projektu; absent on applications sent before the four questions. */
   projectDescription: projectDescriptionSchema.optional(),
+  /** Last manual change of the Tekst aplikacji before sending; absent when it equals the composition. */
+  textEditedAt: z.iso.datetime().optional(),
   score: z.number().int().min(0).max(100),
   summary: text,
   stage: z.enum(stages),
@@ -139,6 +141,7 @@ const draftSchema = z.object({
   generated: text,
   answer: text,
   projectDescription: projectDescriptionDraftSchema.optional(),
+  textEditedAt: z.iso.datetime().optional(),
 });
 export const stateSchema = z
   .object({
@@ -218,6 +221,7 @@ export type Action =
       generated: string;
       answer: string;
       projectDescription?: ProjectDescriptionDraft;
+      textEditedAt?: string;
     }
   | {
       type: "submit";
@@ -226,6 +230,7 @@ export type Action =
       generated: string;
       answer: string;
       projectDescription: ProjectDescription;
+      textEditedAt?: string;
       consent: boolean;
     }
   | { type: "stage"; applicationId: string; stage: Stage; note: string }
@@ -315,8 +320,11 @@ export function transition(
     if (!job) return fail("Oferta nie jest dostępna.");
     const description = projectDescriptionSchema.safeParse(action.projectDescription);
     if (!description.success) return fail("Odpowiedz na wszystkie 4 pytania.");
-    if (action.answer.trim() !== composeApplicationText(description.data))
-      fail("Tekst aplikacji nie zgadza się z odpowiedziami na pytania.");
+    const edited = action.answer.trim() !== composeApplicationText(description.data);
+    if (edited && (!action.textEditedAt || action.textEditedAt > now))
+      fail("Brakuje daty edycji tekstu aplikacji.");
+    if (!edited && action.textEditedAt)
+      fail("Tekst aplikacji nie był edytowany, więc nie może mieć daty edycji.");
     if (!action.consent) fail("Zatwierdź treść i zgodę na przesłanie aplikacji.");
     if (s.applications.some((x) => x.candidateId === p.id && x.jobId === job.id))
       fail("Aplikacja na tę ofertę została już wysłana.");
@@ -333,6 +341,7 @@ export function transition(
         sourceNotes: action.notes,
         generatedAnswer: action.generated,
         projectDescription: description.data,
+        textEditedAt: edited ? action.textEditedAt : undefined,
         score: p.exampleScore,
         summary: p.exampleSummary,
         stage: "submitted",

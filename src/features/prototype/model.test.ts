@@ -78,10 +78,60 @@ describe("coherent browser scenario", () => {
     ).toThrow("Odpowiedz na wszystkie 4 pytania.");
     expect(() =>
       transition(s, { ...input, answer: "Inny tekst niż złożony z odpowiedzi." }, time),
-    ).toThrow("nie zgadza się");
+    ).toThrow("daty edycji");
     const sent = transition(s, input, time, "application-new").applications.at(-1)!;
     expect(sent.projectDescription).toEqual(description);
     expect(sent.answer).toBe(answer);
+  });
+  it("keeps the edited timestamp consistent with the Tekst aplikacji", () => {
+    const s = as(initialState(), "candidate-anna");
+    const input = {
+      type: "submit" as const,
+      jobId: s.jobs[0].id,
+      notes: "",
+      generated: "",
+      answer,
+      projectDescription: description,
+      consent: true,
+    };
+    const editedText = `${answer} Chętnie opowiem o testach A/B.`;
+    expect(() => transition(s, { ...input, answer: editedText }, time)).toThrow("daty edycji");
+    expect(() =>
+      transition(
+        s,
+        { ...input, answer: editedText, textEditedAt: "2026-11-03T10:00:01.000Z" },
+        time,
+      ),
+    ).toThrow("daty edycji");
+    expect(() =>
+      transition(s, { ...input, textEditedAt: "2026-11-03T09:59:00.000Z" }, time),
+    ).toThrow("nie był edytowany");
+    const unedited = transition(s, { ...input, answer: `  ${answer} ` }, time, "a1");
+    expect(unedited.applications.at(-1)?.textEditedAt).toBeUndefined();
+    const sent = transition(
+      s,
+      { ...input, answer: editedText, textEditedAt: "2026-11-03T09:59:00.000Z" },
+      time,
+      "a2",
+    ).applications.at(-1)!;
+    expect(sent.answer).toBe(editedText);
+    expect(sent.textEditedAt).toBe("2026-11-03T09:59:00.000Z");
+    const later = transition(
+      as(
+        transition(
+          s,
+          { ...input, answer: editedText, textEditedAt: "2026-11-03T09:59:00.000Z" },
+          time,
+          "a3",
+        ),
+        "candidate-anna",
+      ),
+      {
+        type: "profile",
+        value: { name: "Inna", headline: "Inny nagłówek", bio: "", location: "Gdańsk" },
+      },
+    );
+    expect(later.applications.at(-1)?.textEditedAt).toBe("2026-11-03T09:59:00.000Z");
   });
   it("keeps applications sent before the four questions valid", () => {
     const legacy = initialState();
@@ -98,6 +148,19 @@ describe("coherent browser scenario", () => {
       projectDescription: { context: "Tylko początek", role: "solo" },
     });
     expect(s.drafts[0].projectDescription).toEqual({ context: "Tylko początek", role: "solo" });
+    const edited = transition(s, {
+      type: "draft",
+      jobId: initialState().jobs[1].id,
+      notes: "",
+      generated: "",
+      answer: "Własny tekst kandydata",
+      projectDescription: { context: "Tylko początek", role: "solo" },
+      textEditedAt: time,
+    });
+    expect(edited.drafts[0]).toMatchObject({
+      answer: "Własny tekst kandydata",
+      textEditedAt: time,
+    });
   });
   it("preserves approved sources while profile and notes evolve", () => {
     const s = submitted();

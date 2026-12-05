@@ -59,6 +59,20 @@
   font-size: 13px;
   margin-bottom: 12px;
 }
+.edited-text-marker,
+.record-reading .edited-text-marker {
+  display: inline-block;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--pp-fact);
+  color: var(--pp-ink);
+  font-size: 12px;
+  line-height: 1.5;
+  white-space: normal;
+}
+.record-reading .edited-text-marker {
+  margin-bottom: 12px;
+}
 .record-reading .project-text-heading {
   margin-top: 30px;
 }

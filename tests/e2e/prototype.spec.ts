@@ -156,7 +156,9 @@ test("published job → saved offer/draft → submitted application → employer
   await expect(page.getByRole("button", { name: "Przygotuj propozycję z AI" })).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Użyj propozycji" })).toHaveCount(0);
   await fillProject(page);
-  await expect(page.locator(".application-text-preview")).toHaveText(projectText);
+  await expect(page.getByRole("textbox", { name: "Tekst aplikacji", exact: true })).toHaveValue(
+    projectText,
+  );
   await page.getByRole("button", { name: "Zapisz szkic" }).click();
   await expect(page.getByRole("status")).toHaveText("Szkic został zapisany.");
   expect(
@@ -373,7 +375,7 @@ test("application submission walks through missing answers and approval without 
   await expect(page.locator("#project-context-error")).toHaveText(
     "Odpowiedz na pytanie 1: opisz, czego dotyczył projekt lub inicjatywa (co najmniej 10 znaków).",
   );
-  await expect(page.getByRole("alert")).toHaveCount(9);
+  await expect(page.getByRole("alert")).toHaveCount(10);
   await context.fill(project.context);
   await send.click();
   await expect(page.getByRole("radio", { name: "do 20 osób", exact: true })).toBeFocused();
@@ -395,8 +397,8 @@ test("application submission walks through missing answers and approval without 
   await send.click();
   await expect(page.getByLabel("Kto tego używał i jak długo?")).toBeFocused();
   await page.getByLabel("Kto tego używał i jak długo?").fill("Około 25 osób od 4 miesięcy");
-  await expect(page.locator(".application-text-preview")).toContainText(
-    "Nie mierzyliśmy. Około 25 osób od 4 miesięcy.",
+  await expect(page.getByRole("textbox", { name: "Tekst aplikacji", exact: true })).toHaveValue(
+    /Nie mierzyliśmy\. Około 25 osób od 4 miesięcy\.$/,
   );
   await send.click();
   await expect(page.getByRole("alert")).toHaveText(
@@ -412,6 +414,70 @@ test("application submission walks through missing answers and approval without 
   await approval(page).check();
   await send.click();
   await expect(page.getByText("Aplikacja została wysłana.", { exact: false })).toBeVisible();
+});
+
+test("edited Tekst aplikacji is marked for candidate and employer and can be recomposed", async ({
+  page,
+}) => {
+  await choose(page, "Anna Kowalska");
+  await page.goto("/#/aplikuj/ai-product-manager");
+  await fillProject(page);
+  const text = page.getByRole("textbox", { name: "Tekst aplikacji", exact: true });
+  const marker = page.locator("form .edited-text-marker");
+  await expect(text).toHaveValue(projectText);
+  await expect(marker).toHaveCount(0);
+  await approval(page).check();
+  await text.fill(`${projectText} Chętnie opowiem o testach.`);
+  await expect(marker).toHaveText(/^Tekst edytowany · \d{1,2} [a-zż]{3} 2026, \d{2}:\d{2}$/);
+  await expect(approval(page)).not.toBeChecked();
+  await text.fill(projectText);
+  await expect(marker).toHaveCount(0);
+  await text.fill(`${projectText} Chętnie opowiem o testach.`);
+  const ownership = page.getByLabel("Co było Twoją decyzją, a co decyzją innych?");
+  await ownership.fill("Zakres ustalał lider, testy były moją decyzją");
+  await expect(text).toHaveValue(`${projectText} Chętnie opowiem o testach.`);
+  await expect(page.getByText("Twoje odpowiedzi zmieniły się po edycji tekstu.")).toBeVisible();
+  await page.getByRole("button", { name: "Złóż tekst od nowa", exact: true }).click();
+  const dialog = page.getByRole("alertdialog", { name: "Złożyć tekst od nowa?" });
+  await expect(dialog).toBeVisible();
+  await dialog.getByRole("button", { name: "Anuluj", exact: true }).click();
+  await expect(text).toHaveValue(`${projectText} Chętnie opowiem o testach.`);
+  await page.getByRole("button", { name: "Złóż tekst od nowa", exact: true }).click();
+  await dialog.getByRole("button", { name: "Złóż od nowa", exact: true }).click();
+  const recomposed = composeApplicationText({
+    ...project,
+    ownership: "Zakres ustalał lider, testy były moją decyzją",
+  });
+  await expect(text).toHaveValue(recomposed);
+  await expect(text).toBeFocused();
+  await expect(marker).toHaveCount(0);
+  await expect(page.getByText("Twoje odpowiedzi zmieniły się po edycji tekstu.")).toHaveCount(0);
+  const editedText = `${recomposed} Chętnie opowiem o testach.`;
+  await text.fill(editedText);
+  await approval(page).check();
+  await page.getByRole("button", { name: "Wyślij aplikację", exact: true }).click();
+  await expect(page.getByText("Aplikacja została wysłana.", { exact: false })).toBeVisible();
+  const stored = await page.evaluate(
+    (key) => JSON.parse(localStorage.getItem(key)!).applications.at(-1),
+    STORAGE_KEY,
+  );
+  expect(stored.answer).toBe(editedText);
+  expect(stored.textEditedAt).toMatch(/^2026|^20\d\d-/);
+  await page.getByRole("link", { name: "AI Product Manager", exact: true }).click();
+  const candidatePanel = page.getByRole("tabpanel", { name: "Projekt", exact: true });
+  await expect(candidatePanel.locator(".edited-text-marker")).toHaveText(/^Tekst edytowany · /);
+  await expect(candidatePanel).toContainText(editedText);
+  await choose(page, "Karolina Wiśniewska");
+  await page.goto(`/#/app/kandydaci/${stored.id}`);
+  const employerPanel = page.getByRole("tabpanel", { name: "Projekt", exact: true });
+  await expect(employerPanel.locator(".edited-text-marker time")).toHaveAttribute(
+    "datetime",
+    stored.textEditedAt,
+  );
+  await expect(employerPanel).toContainText(editedText);
+  await expect(
+    page.locator(".record-meta").getByText("Match Score: 84%", { exact: true }),
+  ).toBeVisible();
 });
 
 for (const width of [1440, 375]) {
@@ -464,6 +530,8 @@ for (const width of [1440, 375]) {
     const after = page.getByLabel("Po", { exact: true });
     await after.focus();
     await page.keyboard.press("Tab");
+    await expect(page.getByRole("textbox", { name: "Tekst aplikacji", exact: true })).toBeFocused();
+    await page.keyboard.press("Tab");
     await expect(approval(page)).toBeFocused();
     await page.keyboard.press("Tab");
     await expect(page.getByRole("button", { name: "Wyślij aplikację", exact: true })).toBeFocused();
@@ -489,7 +557,7 @@ for (const width of [1440, 375]) {
       path: `artifacts/application-four-questions-${width}.png`,
       fullPage: true,
     });
-    await after.focus();
+    await page.getByRole("textbox", { name: "Tekst aplikacji", exact: true }).focus();
     await page.keyboard.press("Tab");
     await page.keyboard.press("Space");
     await page.keyboard.press("Tab");

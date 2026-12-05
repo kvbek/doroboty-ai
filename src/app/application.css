@@ -213,18 +213,40 @@
 .project-field > .application-help {
   margin-top: 10px;
 }
-.application-text-preview {
+.application-text textarea {
   margin-top: 14px;
-  padding: 18px 20px;
-  border: 1px solid var(--pp-line);
-  border-radius: var(--pp-radius);
-  background: var(--pp-paper);
+  min-height: 160px;
   font-size: 15px;
   line-height: 1.7;
-  white-space: pre-wrap;
 }
-.application-text-empty {
-  color: var(--gui-text-muted);
+.application-text .error-message {
+  margin-top: 10px;
+}
+.application-text .edited-text-marker {
+  margin-top: 12px;
+}
+.application-text-changed {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 14px;
+  padding: 14px 16px;
+  border: 1px solid var(--pp-ink);
+  border-radius: var(--pp-radius);
+  background: var(--pp-fact);
+}
+.application-text-changed p {
+  font-size: 13px;
+  line-height: 1.6;
+}
+.application-text-changed [data-slot="button"] {
+  max-width: 100%;
+  white-space: normal;
+  font-size: 14px;
+  line-height: 1.5;
+  letter-spacing: normal;
 }
 .application-consent {
   display: flex;

@@ -387,3 +387,27 @@ Verification that actually ran:
 - Review findings fixed during the work:
   - `aria-invalid` is invalid on a plain group, so choice groups use `role="radiogroup"`.
   - The confidential-client checkbox had a duplicated accessible name. Its redundant `aria-label` was removed.
+
+### Ticket 03: Edytowany tekst aplikacji with marker (2026-12-05)
+
+- **Domain.** The Aplikacja and the Szkic aplikacji gain an optional `textEditedAt`.
+  - Submit requires the timestamp, not later than now, when the trimmed text differs from the composition.
+  - It rejects a timestamp when the text equals the composition, and freezes the timestamp in the snapshot.
+- **Form.** The Tekst aplikacji is an editable textarea named by its heading.
+  - **Edit.** A manual change stores the text and the time of the last change. It shows "Tekst edytowany · {data}" and stops automatic updates. Any change, however small, counts.
+  - **Back to the composition.** Editing back to the composition, compared after trimming, hides the marker. The next answer change resumes live updates.
+  - **Answers changed after an edit.** The page shows a notice with "Złóż tekst od nowa". That action asks for confirmation in the existing ConfirmDialog, recomposes the text, clears the marker and focuses the text.
+  - **Validation.** A text under 20 characters is an inline error, focused after the questions and before approval. Text changes clear approval.
+- **Records.** Both "Projekt" tabs show the marker, with a machine-readable `time`, above the Tekst aplikacji. A shared pl-PL date-time format now serves the record header and the marker.
+- **Pulled forward from ticket 04.** Drafts store `textEditedAt` and the edited text, and resume them, so edits are not lost before ticket 04 lands. Ticket 04 still owns the dedicated regression.
+- **Behavior register.** FEATURES.md updates CAN-09, CAN-10, CAN-13, CAN-15 and EMP-08.
+
+Verification that actually ran: `./scripts/verify` exited 0, with 44 unit tests and 35 Chromium journeys. The new journey covers the following:
+
+- editing the text, which shows the marker and clears approval;
+- editing back, which hides the marker;
+- an answer change, which shows the notice;
+- cancelling and then confirming the recompose dialog, with focus returning to the text;
+- an edited send, with the marker and the same `datetime` in the candidate's and the employer's "Projekt" tab, and the Match Score in the header.
+
+Existing journeys were updated for the new Tab stop and the additional text error.

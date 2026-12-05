@@ -4,14 +4,11 @@ import { ProcessTimeline } from "@/components/process-timeline";
 import { RecordSheet } from "@/components/record-sheet";
 import { ApplicationAnswer } from "./application-answer";
 import { CvAttachment } from "./cv-attachment";
+import { dateTimeFormat } from "./format";
 import { MatchScore } from "./match-score";
 import { stageLabels, type Application, type Stage } from "./model";
 
 type RecordEvent = { stage: Stage; at: string; note?: string };
-const dateFormat = new Intl.DateTimeFormat("pl-PL", {
-  dateStyle: "medium",
-  timeStyle: "short",
-});
 
 /** Role controllers authorize the record and project the history before rendering. */
 export function ApplicationRecord({
@@ -31,6 +28,7 @@ export function ApplicationRecord({
     | "stage"
     | "answer"
     | "projectDescription"
+    | "textEditedAt"
     | "cv"
     | "score"
     | "summary"
@@ -68,7 +66,7 @@ export function ApplicationRecord({
           {submitted && (
             <span>
               Złożona:{" "}
-              <time dateTime={submitted.at}>{dateFormat.format(new Date(submitted.at))}</time>
+              <time dateTime={submitted.at}>{dateTimeFormat.format(new Date(submitted.at))}</time>
             </span>
           )}
         </div>
