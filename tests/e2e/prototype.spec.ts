@@ -1,6 +1,6 @@
 import { test, expect, type Locator, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
-import { initialState } from "../../src/features/prototype/model";
+import { initialState, stateSchema, type State } from "../../src/features/prototype/model";
 import {
   composeApplicationText,
   type ProjectDescription,
@@ -1447,4 +1447,230 @@ test("candidate snapshot supports custom CV and long content at desktop and mobi
   await expect(page.getByRole("tabpanel", { name: "Projekt", exact: true })).toContainText(
     record.answer,
   );
+});
+
+function p13Scenario(long = false): State {
+  const state = initialState();
+  state.activePersonId = "candidate-anna";
+  const job = state.jobs[1];
+  const word = long ? "Automatyzacjaprocesówobsługiklientów".repeat(4) + " " : "";
+  const description = {
+    ...project,
+    context: word + project.context + (long ? " w wielu oddziałach ".repeat(20) : ""),
+    ownWork: word + project.ownWork,
+    ownership: word + project.ownership,
+    effectBefore: word + project.effectBefore,
+  };
+  const composed = composeApplicationText(description);
+  state.applications.push({
+    ...state.applications[0],
+    id: "anna-p13",
+    candidateId: "candidate-anna",
+    candidateName: "Anna Kowalska",
+    jobId: job.id,
+    companyId: job.companyId,
+    jobTitle: job.title,
+    cv: state.people.find((person) => person.id === "candidate-anna")!.cv,
+    score: state.people.find((person) => person.id === "candidate-anna")!.exampleScore,
+    summary: state.people.find((person) => person.id === "candidate-anna")!.exampleSummary,
+    answer: `${composed} Chętnie opowiem o szczegółach.`,
+    projectDescription: description,
+    textEditedAt: "2026-11-20T09:30:00.000Z",
+    events: [{ stage: "submitted", at: "2026-11-20T10:00:00.000Z", note: "" }],
+  });
+  state.savedDescriptions = Array.from({ length: long ? 10 : 2 }, (_, index) => ({
+    id: `saved-${index}`,
+    candidateId: "candidate-anna",
+    savedAt: `2026-11-${String(10 + index).padStart(2, "0")}T10:00:00.000Z`,
+    description: { ...description, context: `Projekt ${index + 1}: ${description.context}` },
+  }));
+  state.drafts.push({
+    candidateId: "candidate-anna",
+    jobId: state.jobs[0].id,
+    notes: "",
+    generated: "",
+    answer: `${composed} Własne zdanie.`,
+    projectDescription: description,
+    textEditedAt: "2026-11-21T09:00:00.000Z",
+  });
+  return stateSchema.parse(state);
+}
+
+test("P13 scenario data round-trips through export, import and reset", async ({ page }) => {
+  await choose(page, "Anna Kowalska");
+  await page.goto("/#/app/settings");
+  const importFile = async (name: string, data: unknown) => {
+    await page.getByLabel("Importuj plik scenariusza").setInputFiles({
+      name,
+      mimeType: "application/json",
+      buffer: Buffer.from(JSON.stringify(data)),
+    });
+    await page.getByRole("button", { name: "Importuj", exact: true }).click();
+    await expect(page.getByText("Dane zostały zaimportowane.", { exact: true })).toBeVisible();
+  };
+  const stored = () => page.evaluate((key) => JSON.parse(localStorage.getItem(key)!), STORAGE_KEY);
+  const before = JSON.parse(JSON.stringify(initialState()));
+  delete before.savedDescriptions;
+  before.activePersonId = "candidate-anna";
+  await importFile("przed-p13.json", before);
+  expect((await stored()).savedDescriptions).toEqual([]);
+  const scenario = JSON.parse(JSON.stringify(p13Scenario()));
+  await importFile("p13.json", scenario);
+  expect(await stored()).toEqual(scenario);
+  const downloaded = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Eksportuj dane", exact: true }).click();
+  const exported = JSON.parse(await readFile((await (await downloaded).path())!, "utf8"));
+  expect(exported).toEqual(scenario);
+  await importFile("eksport-p13.json", exported);
+  expect(await stored()).toEqual(scenario);
+  await page.goto("/#/app/aplikacje/anna-p13");
+  await expect(
+    page
+      .getByRole("tabpanel", { name: "Projekt", exact: true })
+      .locator(".edited-text-marker time"),
+  ).toHaveAttribute("datetime", "2026-11-20T09:30:00.000Z");
+  await page.goto("/#/app/settings");
+  await page.getByRole("button", { name: "Resetuj scenariusz", exact: true }).click();
+  await page.getByRole("button", { name: "Resetuj", exact: true }).click();
+  const reset = await stored();
+  expect(reset.savedDescriptions).toEqual([]);
+  expect(reset.drafts).toEqual([]);
+  expect(reset.applications.map((item: { id: string }) => item.id)).toEqual([
+    "application-example",
+  ]);
+  expect(reset.applications[0].projectDescription).toBeUndefined();
+});
+
+test("P13 screens reflow at 1280/850/390/320 with long Polish content and pass axe", async ({
+  page,
+}) => {
+  test.setTimeout(90_000);
+  const scenario = p13Scenario(true);
+  await page.goto("/");
+  await page.evaluate(({ key, raw }) => localStorage.setItem(key, raw), {
+    key: STORAGE_KEY,
+    raw: JSON.stringify(scenario),
+  });
+  await page.reload();
+  const longWord = "Automatyzacjaprocesówobsługiklientów";
+  const projectPanel = () => page.getByRole("tabpanel", { name: "Projekt", exact: true });
+  const fits = () =>
+    page.evaluate(() => {
+      const elements = [...document.querySelectorAll("main, main *")];
+      return (
+        document.documentElement.scrollWidth <= innerWidth &&
+        elements.every((element) => {
+          const rect = element.getBoundingClientRect();
+          return !rect.width || (rect.left >= -1 && rect.right <= innerWidth + 1);
+        })
+      );
+    });
+  const routes: [string, string, () => Promise<void>][] = [
+    [
+      "Anna Kowalska",
+      `/#/aplikuj/${scenario.jobs[0].slug}`,
+      async () => {
+        await expect(
+          page.getByRole("textbox", {
+            name: "Czego dotyczył projekt lub inicjatywa?",
+            exact: true,
+          }),
+        ).toHaveValue(new RegExp(longWord));
+        await expect(page.locator("form .edited-text-marker")).toBeVisible();
+        await page.getByRole("button", { name: "Wyślij aplikację", exact: true }).click();
+        await expect(page.locator("#application-consent-error")).toBeVisible();
+        await expect(page.getByText("Twoje odpowiedzi zmieniły się po edycji tekstu.")).toHaveCount(
+          0,
+        );
+      },
+    ],
+    [
+      "Anna Kowalska",
+      "/#/app/aplikacje/anna-p13",
+      async () => {
+        await expect(projectPanel()).toContainText(longWord);
+      },
+    ],
+    [
+      "Anna Kowalska",
+      "/#/app/profil",
+      async () => {
+        await expect(page.locator(".saved-description-item")).toHaveCount(10);
+        for (const summary of await page.locator(".saved-description-preview summary").all())
+          await summary.click();
+        await expect(page.locator(".saved-description-preview[open]")).toHaveCount(10);
+      },
+    ],
+    [
+      scenario.people.find(
+        (person) => person.role === "employer" && person.companyId === scenario.jobs[1].companyId,
+      )!.name,
+      "/#/app/kandydaci/anna-p13",
+      async () => {
+        await expect(projectPanel()).toContainText(longWord);
+        await expect(page.locator(".record-meta")).toContainText("Match Score: 84%");
+      },
+    ],
+  ];
+  for (const [person, route, prepare] of routes) {
+    await choose(page, person);
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await page.goto(route);
+    await page.reload();
+    await prepare();
+    const accessibility = await new AxeBuilder({ page }).include("main").analyze();
+    expect(accessibility.violations, route).toEqual([]);
+    for (const width of [1280, 851, 850, 390, 320]) {
+      await page.setViewportSize({ width, height: 900 });
+      await page.evaluate(
+        () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))),
+      );
+      const offenders = await page.evaluate(() =>
+        [...document.querySelectorAll("main, main *")]
+          .filter((element) => {
+            const rect = element.getBoundingClientRect();
+            return rect.width && (rect.left < -1 || rect.right > innerWidth + 1);
+          })
+          .slice(0, 6)
+          .map(
+            (element) =>
+              `${element.tagName}.${element.className}#${element.id}:${Math.round(element.getBoundingClientRect().right)}`,
+          ),
+      );
+      expect(offenders, `${route} at ${width}px`).toEqual([]);
+      expect(await fits(), `${route} at ${width}px`).toBe(true);
+    }
+  }
+  await choose(page, "Anna Kowalska");
+  await page.setViewportSize({ width: 390, height: 900 });
+  await page.goto(`/#/aplikuj/${scenario.jobs[0].slug}`);
+  await page.getByRole("button", { name: "Użyj zapisanego opisu", exact: true }).click();
+  const picker = page.getByRole("dialog", { name: "Użyj zapisanego opisu" });
+  await expect(picker.getByRole("listitem")).toHaveCount(10);
+  const settled = () =>
+    page.waitForFunction(() =>
+      [...document.querySelectorAll("[role=dialog]")].every(
+        (element) => getComputedStyle(element).opacity === "1",
+      ),
+    );
+  await settled();
+  const pickerAxe = await new AxeBuilder({ page }).include("[role=dialog]").analyze();
+  expect(pickerAxe.violations).toEqual([]);
+  expect(
+    await picker.evaluate((element) => {
+      const rect = element.getBoundingClientRect();
+      return (
+        rect.left >= 0 && rect.right <= innerWidth && element.scrollWidth <= element.clientWidth
+      );
+    }),
+  ).toBe(true);
+  await page.keyboard.press("Escape");
+  await page.getByRole("button", { name: "Zapisz opis na koncie", exact: true }).click();
+  const saveDialog = page.getByRole("dialog", { name: "Zapisz opis na koncie" });
+  await expect(
+    saveDialog.getByRole("radio", { name: "Zapisz jako nowy", exact: true }),
+  ).toBeDisabled();
+  await settled();
+  const saveAxe = await new AxeBuilder({ page }).include("[role=dialog]").analyze();
+  expect(saveAxe.violations).toEqual([]);
 });

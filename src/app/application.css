@@ -150,6 +150,7 @@
 }
 .application-form {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
 }
 .application-form-intro {
   padding-bottom: 24px;
