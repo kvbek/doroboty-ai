@@ -547,8 +547,8 @@ Existing journeys were updated for the new Tab stop and the additional text erro
 
 - **Logging and dependencies.** No `console` logging of free text was added, and there are no new dependencies or external requests.
 - **Participant package.** `npm run package:participant` succeeded into a scratch directory, which was deleted afterwards.
-- **Open finding A (decision needed).** The participant package now ships the full P13 feature in `src`. CASE_PROTOCOL says the package carries only the baseline and that participants build their own solution. Packaging this branch would hand them a finished week-3 prototype. Nothing was changed; whether this branch may ever be packaged is the instructor's call.
-- **Open finding B (decision needed).** The packaged `CLAUDE.md` now points to `GLOSSARY.md` and `docs/agents/*.md`, which the allowlist does not copy. Its tracker section also describes a local `.scratch/` setup that only exists on the owner's machine. Nothing was changed.
+- **Finding A, closed as not applicable (2026-12-06).** The P13 feature would ship in `npm run package:participant`. Jakub clarified that this repository is his own fork of the course repository, and that he is a course participant building his own prototype. He does not distribute participant packages, so shipping P13 in a package is not a risk here. CASE_PROTOCOL's baseline-only rule applies to the instructor's course repository.
+- **Finding B, closed as not applicable (2026-12-06).** The packaged `CLAUDE.md` would point to files outside the package allowlist (`GLOSSARY.md`, `docs/agents/`, `.scratch/`). The same clarification applies: no package is produced from this fork, and the references are correct in the repository itself.
 
 #### Verification that actually ran
 
