@@ -10,8 +10,8 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { JobCard } from "@/features/jobs/job-card";
 import { ApplicationOfferPreview } from "@/features/jobs/application-offer-preview";
 import { usePrototype } from "./store";
-import { currentPerson, publishedJobs, stageLabels, MIN_APPLICATION_ANSWER_LENGTH } from "./model";
-import { ApplicationTextField } from "./application-text-field";
+import { currentPerson, publishedJobs, stageLabels } from "./model";
+import { RecruiterPreview } from "./recruiter-preview";
 import { SaveDescriptionControl, UseSavedDescriptionControl } from "./save-description";
 import { SavedDescriptionsSection } from "./saved-descriptions";
 import { PageTitle, Empty, NotFound, Notice } from "./shell";
@@ -243,7 +243,6 @@ export function SavedPage() {
     </>
   );
 }
-type TextEdit = { text: string; at: string; composedAtEdit: string };
 export function ApplyPage() {
   const { slug } = useParams();
   const { state, run } = usePrototype();
@@ -254,22 +253,9 @@ export function ApplyPage() {
   const notes = draft?.notes ?? "";
   const generated = draft?.generated ?? "";
   /** Szkic aplikacji saved before the four questions: its text is shown, never sent. */
-  const legacyAnswer =
-    draft && !draft.projectDescription && !draft.textEditedAt ? draft.answer.trim() : "";
+  const legacyAnswer = draft && !draft.projectDescription ? draft.answer.trim() : "";
   const [description, setDescription] = useState<ProjectDescriptionDraft>(
     draft?.projectDescription ?? {},
-  );
-  /** Candidate's own text; null while the Tekst aplikacji follows the answers. */
-  const [edit, setEdit] = useState<TextEdit | null>(() =>
-    draft?.textEditedAt
-      ? {
-          text: draft.answer,
-          at: draft.textEditedAt,
-          composedAtEdit: composeApplicationText(
-            cleanProjectDescription(draft.projectDescription ?? {}),
-          ),
-        }
-      : null,
   );
   const [consent, setConsent] = useState(false);
   const [message, setMessage] = useState("");
@@ -277,7 +263,6 @@ export function ApplyPage() {
   const [descriptionChecked, setDescriptionChecked] = useState(false);
   /** The Zapisany opis projektu last copied into the form, offered for replacement on save. */
   const [loadedFromId, setLoadedFromId] = useState<string | undefined>();
-  const textInput = useRef<HTMLTextAreaElement>(null);
   const fieldRefs: ProjectFieldRefs = useRef({});
   const sendButton = useRef<HTMLButtonElement>(null);
   const submittedOnce = useRef(false);
@@ -291,11 +276,6 @@ export function ApplyPage() {
   }, [submitted, navigate]);
   const cleaned = cleanProjectDescription(description);
   const composed = composeApplicationText(cleaned);
-  const answer = edit ? edit.text : composed;
-  const edited = edit !== null && edit.text.trim() !== composed;
-  const textEditedAt = edited ? edit.at : undefined;
-  const answersChangedAfterEdit = edited && edit.composedAtEdit !== composed;
-  const textInvalid = attempted && answer.trim().length < MIN_APPLICATION_ANSWER_LENGTH;
   const errors = attempted || descriptionChecked ? validateProjectDescription(description) : {};
   const savedDescriptions = state.savedDescriptions
     .filter((item) => item.candidateId === person.id)
@@ -325,10 +305,6 @@ export function ApplyPage() {
     if (submittedOnce.current) return;
     setAttempted(true);
     if (focusFirstProblem()) return;
-    if (answer.trim().length < MIN_APPLICATION_ANSWER_LENGTH) {
-      textInput.current?.focus();
-      return;
-    }
     if (!consent) {
       document.getElementById("application-consent")?.focus();
       return;
@@ -339,9 +315,7 @@ export function ApplyPage() {
         jobId: job!.id,
         notes,
         generated,
-        answer,
         projectDescription: cleaned as ProjectDescription,
-        textEditedAt,
         consent,
       })
     ) {
@@ -396,8 +370,6 @@ export function ApplyPage() {
           <ProjectDescriptionFields
             value={description}
             onChange={(value) => {
-              // An edit equal to the old composition is not a real edit: keep following the answers.
-              if (edit && edit.text.trim() === composed) setEdit(null);
               setDescription(value);
               setConsent(false);
             }}
@@ -407,11 +379,10 @@ export function ApplyPage() {
             beforeQuestions={
               <UseSavedDescriptionControl
                 saved={savedDescriptions}
-                formHasAnswers={!isProjectDescriptionEmpty(description) || edited}
+                formHasAnswers={!isProjectDescriptionEmpty(description)}
                 disabled={submitted}
                 onUse={(item) => {
                   setDescription(structuredClone(item.description));
-                  setEdit(null);
                   setConsent(false);
                   setLoadedFromId(item.id);
                   setMessage("Wczytano zapisany opis projektu.");
@@ -431,23 +402,7 @@ export function ApplyPage() {
             }}
             onSaved={setMessage}
           />
-          <ApplicationTextField
-            value={answer}
-            editedAt={textEditedAt}
-            answersChanged={answersChangedAfterEdit}
-            onChange={(value) => {
-              setEdit({ text: value, at: new Date().toISOString(), composedAtEdit: composed });
-              setConsent(false);
-            }}
-            onRecompose={() => {
-              setEdit(null);
-              setConsent(false);
-              window.setTimeout(() => textInput.current?.focus(), 0);
-            }}
-            disabled={submitted}
-            invalid={textInvalid}
-            inputRef={textInput}
-          />
+          <RecruiterPreview description={cleaned} />
           <div className="application-form-section application-submit">
             <label className="application-consent">
               <Checkbox
@@ -489,12 +444,11 @@ export function ApplyPage() {
                       jobId: job.id,
                       notes,
                       generated,
-                      answer: edited ? answer : composed || legacyAnswer,
+                      answer: composed || legacyAnswer,
                       // An untouched form keeps a pre-four-questions draft recognisable as legacy.
                       projectDescription: isProjectDescriptionEmpty(description)
                         ? undefined
                         : cleaned,
-                      textEditedAt,
                     })
                   )
                     setMessage("Szkic został zapisany.");

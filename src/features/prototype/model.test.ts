@@ -4,7 +4,6 @@ import { composeApplicationText, type ProjectDescription } from "./project-descr
 const time = "2026-11-03T10:00:00.000Z";
 const description: ProjectDescription = {
   context: "Sklep internetowy z częściami rowerowymi, klienci nie znajdowali produktów",
-  confidentialClient: false,
   companySize: "21_200",
   duration: "3_6m",
   teamSize: "2_5",
@@ -12,8 +11,7 @@ const description: ProjectDescription = {
   role: "member",
   ownership: "Sposób indeksowania był moją decyzją, zakres ustalał lider",
   effectType: "quality",
-  effectBefore: "18% wyszukiwań bez wyniku",
-  effectAfter: "7%",
+  effect: "18% wyszukiwań bez wyniku → 7%",
 };
 const answer = composeApplicationText(description);
 function as(state: State, id: string) {
@@ -28,7 +26,6 @@ function submitted() {
       jobId: s.jobs[0].id,
       notes: "Original notes",
       generated: "Generated copy",
-      answer,
       projectDescription: description,
       consent: true,
     },
@@ -44,7 +41,6 @@ describe("coherent browser scenario", () => {
       jobId: s.jobs[0].id,
       notes: "",
       generated: "",
-      answer,
       projectDescription: description,
       consent: false,
     };
@@ -52,14 +48,13 @@ describe("coherent browser scenario", () => {
     expect(() => transition(submitted(), { ...input, consent: true }, time)).toThrow("już wysłana");
     expect(s.applications).toHaveLength(1);
   });
-  it("requires a complete Opis projektu whose text matches the composition", () => {
+  it("requires a complete Opis projektu and stores its plain text", () => {
     const s = as(initialState(), "candidate-anna");
     const input = {
       type: "submit" as const,
       jobId: s.jobs[0].id,
       notes: "",
       generated: "",
-      answer,
       projectDescription: description,
       consent: true,
     };
@@ -67,90 +62,46 @@ describe("coherent browser scenario", () => {
       transition(s, { ...input, projectDescription: { ...description, ownWork: "" } }, time),
     ).toThrow("Odpowiedz na wszystkie 4 pytania.");
     expect(() =>
-      transition(
-        s,
-        {
-          ...input,
-          projectDescription: { ...description, effectBefore: undefined, effectAfter: undefined },
-        },
-        time,
-      ),
+      transition(s, { ...input, projectDescription: { ...description, effect: "" } }, time),
     ).toThrow("Odpowiedz na wszystkie 4 pytania.");
-    expect(() =>
-      transition(s, { ...input, answer: "Inny tekst niż złożony z odpowiedzi." }, time),
-    ).toThrow("daty edycji");
     const sent = transition(s, input, time, "application-new").applications.at(-1)!;
     expect(sent.projectDescription).toEqual(description);
     expect(sent.answer).toBe(answer);
+    expect(sent.textEditedAt).toBeUndefined();
   });
-  it("keeps the edited timestamp consistent with the Tekst aplikacji", () => {
-    const s = as(initialState(), "candidate-anna");
-    const input = {
-      type: "submit" as const,
-      jobId: s.jobs[0].id,
-      notes: "",
-      generated: "",
-      answer,
-      projectDescription: description,
-      consent: true,
+  it("migrates earlier before/after, usage and confidential-client answers", () => {
+    const legacy = JSON.parse(JSON.stringify(submitted()));
+    const rest: Partial<ProjectDescription> = { ...description };
+    delete rest.effect;
+    legacy.applications.at(-1).projectDescription = {
+      ...rest,
+      confidentialClient: true,
+      effectBefore: "18% wyszukiwań bez wyniku",
+      effectAfter: "7%",
     };
-    const editedText = `${answer} Chętnie opowiem o testach A/B.`;
-    expect(() => transition(s, { ...input, answer: editedText }, time)).toThrow("daty edycji");
-    expect(() =>
-      transition(
-        s,
-        { ...input, answer: editedText, textEditedAt: "2026-11-03T10:00:01.000Z" },
-        time,
-      ),
-    ).toThrow("daty edycji");
-    expect(() =>
-      transition(s, { ...input, textEditedAt: "2026-11-03T09:59:00.000Z" }, time),
-    ).toThrow("nie był edytowany");
-    const unedited = transition(s, { ...input, answer: `  ${answer} ` }, time, "a1");
-    expect(unedited.applications.at(-1)?.textEditedAt).toBeUndefined();
-    const sent = transition(
-      s,
-      { ...input, answer: editedText, textEditedAt: "2026-11-03T09:59:00.000Z" },
-      time,
-      "a2",
-    ).applications.at(-1)!;
-    expect(sent.answer).toBe(editedText);
-    expect(sent.textEditedAt).toBe("2026-11-03T09:59:00.000Z");
-    const later = transition(
-      as(
-        transition(
-          s,
-          { ...input, answer: editedText, textEditedAt: "2026-11-03T09:59:00.000Z" },
-          time,
-          "a3",
-        ),
-        "candidate-anna",
-      ),
+    legacy.savedDescriptions = [
       {
-        type: "profile",
-        value: { name: "Inna", headline: "Inny nagłówek", bio: "", location: "Gdańsk" },
+        id: "old",
+        candidateId: "candidate-anna",
+        savedAt: time,
+        description: { ...rest, effectType: "not_measured", usage: "Zespół przez pół roku" },
       },
-    );
-    expect(later.applications.at(-1)?.textEditedAt).toBe("2026-11-03T09:59:00.000Z");
-  });
-  it("compares edit times as instants, not strings", () => {
-    const s = as(initialState(), "candidate-anna");
-    const sent = transition(
-      s,
+    ];
+    legacy.drafts = [
       {
-        type: "submit",
-        jobId: s.jobs[0].id,
+        candidateId: "candidate-anna",
+        jobId: legacy.jobs[1].id,
         notes: "",
         generated: "",
-        answer: `${answer} Dopisek.`,
-        projectDescription: description,
-        textEditedAt: "2026-11-03T10:00:00Z",
-        consent: true,
+        answer: "",
+        projectDescription: { context: "Początek", effectAfter: "7%" },
+        textEditedAt: time,
       },
-      "2026-11-03T10:00:00.500Z",
-      "same-second",
-    );
-    expect(sent.applications.at(-1)?.textEditedAt).toBe("2026-11-03T10:00:00Z");
+    ];
+    const parsed = stateSchema.parse(legacy);
+    expect(parsed.applications.at(-1)?.projectDescription).toEqual(description);
+    expect(parsed.savedDescriptions[0].description.effect).toBe("Zespół przez pół roku");
+    expect(parsed.drafts[0].projectDescription).toEqual({ context: "Początek", effect: "7%" });
   });
   it("keeps applications sent before the four questions valid", () => {
     const legacy = initialState();
@@ -167,19 +118,6 @@ describe("coherent browser scenario", () => {
       projectDescription: { context: "Tylko początek", role: "solo" },
     });
     expect(s.drafts[0].projectDescription).toEqual({ context: "Tylko początek", role: "solo" });
-    const edited = transition(s, {
-      type: "draft",
-      jobId: initialState().jobs[1].id,
-      notes: "",
-      generated: "",
-      answer: "Własny tekst kandydata",
-      projectDescription: { context: "Tylko początek", role: "solo" },
-      textEditedAt: time,
-    });
-    expect(edited.drafts[0]).toMatchObject({
-      answer: "Własny tekst kandydata",
-      textEditedAt: time,
-    });
   });
   it("keeps legacy drafts valid and removes the Szkic aplikacji after sending", () => {
     const legacy = as(initialState(), "candidate-anna");
@@ -199,7 +137,6 @@ describe("coherent browser scenario", () => {
         jobId: parsed.jobs[0].id,
         notes: "Dawne notatki",
         generated: "Dawna propozycja",
-        answer,
         projectDescription: description,
         consent: true,
       },
@@ -212,7 +149,7 @@ describe("coherent browser scenario", () => {
       generatedAnswer: "Dawna propozycja",
     });
   });
-  it("rejects a Szkic aplikacji with unknown choices or a malformed edit time", () => {
+  it("rejects a Szkic aplikacji with unknown choices", () => {
     const s = as(initialState(), "candidate-anna");
     const draft = {
       type: "draft" as const,
@@ -224,7 +161,6 @@ describe("coherent browser scenario", () => {
     expect(() =>
       transition(s, { ...draft, projectDescription: { role: "boss" as never } }),
     ).toThrow();
-    expect(() => transition(s, { ...draft, textEditedAt: "wczoraj" })).toThrow();
   });
   it("saves, replaces and limits Zapisane opisy projektów per candidate", () => {
     let s = as(initialState(), "candidate-anna");

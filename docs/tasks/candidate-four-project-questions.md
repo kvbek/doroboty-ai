@@ -566,3 +566,21 @@ A `/code-review` of the branch reported six findings. All were fixed:
 6. **Live count.** "Minimum 20 znaków. Obecnie: N." is restored under the Tekst aplikacji and replaced by the error when invalid.
 
 FEATURES.md updates CAN-09 and CAN-19. Verification: `./scripts/verify` exited 0, with 55 unit tests (new: instant comparison, and validator–schema agreement) and 43 Chromium journeys. The new journey covers the legacy notice after an empty save, the live count, the confirmation over typed text, and form reset on offer change.
+
+## Design revision after the first hands-on review (2026-12-07)
+
+Jakub's feedback after testing the prototype, and what changed:
+
+1. **Introduction.** "Dlaczego te pytania?" is now "Twoja szansa, żeby się wyróżnić". The copy frames the questions as a chance to stand out ("Cztery krótkie odpowiedzi … pokażą firmie Twój konkretny wkład …") and no longer says that applications sound the same.
+2. **No confidential-client checkbox.** Question 1's hint already allows naming the company or only the industry. The flag and "klient poufny" in summaries are gone.
+3. **One free-text effect answer.** Question 4 keeps the effect-type choice and replaces "Przed/Po" and "Kto tego używał i jak długo?" with one required textarea, "Opisz, co się zmieniło" (at least 3 characters). Its hint covers numbers, percentages, orders of magnitude and usage. Earlier local data is migrated on parse: before/after become "before → after", usage becomes the effect text, and the confidential flag is dropped.
+4. **No editable Tekst aplikacji.** Repeating the answers as an editable paragraph confused candidates, and recruiters already read the structured answers. It is replaced by a read-only "Tak zobaczy to rekruter" preview: the employer's ProjectDescriptionView, live, with "Jeszcze bez odpowiedzi" for unanswered parts.
+   - Removed: editing, the "Tekst edytowany" marker, "Złóż tekst od nowa" and the text count.
+   - Records show only the Opis projektu.
+   - A plain-text composition is still stored as the application's `answer` for compatibility, but it is not shown.
+   - Legacy applications keep their text.
+   - `textEditedAt` stays optional in the schema only so that older saves parse. It is no longer produced or shown.
+
+This supersedes decisions Q6 and ticket 03, and the edited-text parts of tickets 04 and 07, plus the review fixes for the text count and for confirming over typed text. Every other decision stands.
+
+**Updated:** FEATURES.md (CAN-09, CAN-10, CAN-13, CAN-15, EMP-08, SYS-10), GLOSSARY.md (Tekst aplikacji is now legacy only, and "Edytowany tekst aplikacji" was removed) and HOST-COMPONENTS.md.

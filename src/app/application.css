@@ -204,9 +204,6 @@
   font-size: 13px;
   line-height: 1.6;
 }
-.project-confidential {
-  margin-top: 16px;
-}
 .project-choices {
   display: grid;
   gap: 20px;
@@ -214,49 +211,6 @@
 }
 .project-field {
   margin-top: 20px;
-}
-.project-effect {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 14px;
-}
-.project-field > .application-help {
-  margin-top: 10px;
-}
-.application-text textarea {
-  margin-top: 14px;
-  min-height: 160px;
-  font-size: 15px;
-  line-height: 1.7;
-}
-.application-text .error-message {
-  margin-top: 10px;
-}
-.application-text .edited-text-marker {
-  margin-top: 12px;
-}
-.application-text-changed {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  margin-top: 14px;
-  padding: 14px 16px;
-  border: 1px solid var(--pp-ink);
-  border-radius: var(--pp-radius);
-  background: var(--pp-fact);
-}
-.application-text-changed p {
-  font-size: 13px;
-  line-height: 1.6;
-}
-.application-text-changed [data-slot="button"] {
-  max-width: 100%;
-  white-space: normal;
-  font-size: 14px;
-  line-height: 1.5;
-  letter-spacing: normal;
 }
 .application-consent {
   display: flex;
@@ -319,9 +273,6 @@
   }
 }
 @media (max-width: 600px) {
-  .project-effect {
-    grid-template-columns: minmax(0, 1fr);
-  }
   .application-page {
     padding-block: 18px 40px;
   }
@@ -511,7 +462,19 @@
 .saved-description-preview[open] summary svg {
   transform: rotate(180deg);
 }
-.application-text-count {
+.project-field .application-help {
   margin-top: 10px;
-  font-size: 12px;
+}
+.recruiter-preview-card {
+  margin-top: 14px;
+  padding: 18px 20px;
+  border: 1px solid var(--pp-line);
+  border-radius: var(--pp-radius);
+  background: var(--pp-paper);
+}
+.recruiter-preview-card .project-view p {
+  font-size: 14px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
 }

@@ -64,70 +64,61 @@ export const PROJECT_TEXT_MAX = 2000;
 export const MIN_CONTEXT_LENGTH = 10;
 export const MIN_OWN_WORK_LENGTH = 5;
 export const MIN_OWNERSHIP_LENGTH = 5;
-export const MIN_USAGE_LENGTH = 3;
+export const MIN_EFFECT_LENGTH = 3;
 
 const optionalText = z.string().trim().max(PROJECT_TEXT_MAX).optional();
-const filled = (value: string | undefined) => (value ?? "").trim().length > 0;
 
-/** Field rules of the Opis projektu, without the cross-field effect rules. */
-export const projectDescriptionFieldsSchema = z.object({
-  context: z.string().trim().min(MIN_CONTEXT_LENGTH).max(PROJECT_TEXT_MAX),
-  confidentialClient: z.boolean(),
-  companySize: z.enum(companySizes),
-  duration: z.enum(durations),
-  teamSize: z.enum(teamSizes),
-  ownWork: z.string().trim().min(MIN_OWN_WORK_LENGTH).max(PROJECT_TEXT_MAX),
-  role: z.enum(projectRoles),
-  ownership: z.string().trim().min(MIN_OWNERSHIP_LENGTH).max(PROJECT_TEXT_MAX),
-  effectType: z.enum(effectTypes),
-  effectBefore: optionalText,
-  effectAfter: optionalText,
-  usage: optionalText,
-});
-
-export type EffectIssue = { path: "effectBefore" | "usage"; message: string };
-/** Cross-field effect rules; needs a chosen effect type. Shared by the schema and the form. */
-export function effectIssues(value: {
-  effectType: EffectType;
-  effectBefore?: string;
-  effectAfter?: string;
-  usage?: string;
-}): EffectIssue[] {
-  const issues: EffectIssue[] = [];
-  if (value.effectType === "not_measured") {
-    if ((value.usage ?? "").trim().length < MIN_USAGE_LENGTH)
-      issues.push({ path: "usage", message: "Usage is required" });
-    if (filled(value.effectBefore) || filled(value.effectAfter))
-      issues.push({ path: "effectBefore", message: "No numbers when unmeasured" });
-  } else {
-    if (!filled(value.effectBefore) && !filled(value.effectAfter))
-      issues.push({ path: "effectBefore", message: "Before or after required" });
-    if (filled(value.usage)) issues.push({ path: "usage", message: "Usage only when unmeasured" });
-  }
-  return issues;
+/**
+ * Earlier local saves kept the effect as before/after or usage fields and a confidential-client
+ * flag; fold the effect into the single `effect` answer. Unknown keys are stripped by the schema.
+ */
+function migrateEffect(value: unknown) {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return value;
+  const item = value as Record<string, unknown>;
+  if (typeof item.effect === "string") return item;
+  const text = (key: string) => (typeof item[key] === "string" ? (item[key] as string).trim() : "");
+  const before = text("effectBefore");
+  const after = text("effectAfter");
+  const effect =
+    item.effectType === "not_measured"
+      ? text("usage")
+      : before && after
+        ? `${before} → ${after}`
+        : before || after;
+  return effect ? { ...item, effect } : item;
 }
 
-export const projectDescriptionSchema = projectDescriptionFieldsSchema.superRefine((value, ctx) => {
-  for (const issue of effectIssues(value))
-    ctx.addIssue({ code: "custom", path: [issue.path], message: issue.message });
-});
+export const projectDescriptionSchema = z.preprocess(
+  migrateEffect,
+  z.object({
+    context: z.string().trim().min(MIN_CONTEXT_LENGTH).max(PROJECT_TEXT_MAX),
+    companySize: z.enum(companySizes),
+    duration: z.enum(durations),
+    teamSize: z.enum(teamSizes),
+    ownWork: z.string().trim().min(MIN_OWN_WORK_LENGTH).max(PROJECT_TEXT_MAX),
+    role: z.enum(projectRoles),
+    ownership: z.string().trim().min(MIN_OWNERSHIP_LENGTH).max(PROJECT_TEXT_MAX),
+    effectType: z.enum(effectTypes),
+    effect: z.string().trim().min(MIN_EFFECT_LENGTH).max(PROJECT_TEXT_MAX),
+  }),
+);
 export type ProjectDescription = z.infer<typeof projectDescriptionSchema>;
 
 /** Unfinished answers kept in a Szkic aplikacji; no completeness rules. */
-export const projectDescriptionDraftSchema = z.object({
-  context: optionalText,
-  confidentialClient: z.boolean().optional(),
-  companySize: z.enum(companySizes).optional(),
-  duration: z.enum(durations).optional(),
-  teamSize: z.enum(teamSizes).optional(),
-  ownWork: optionalText,
-  role: z.enum(projectRoles).optional(),
-  ownership: optionalText,
-  effectType: z.enum(effectTypes).optional(),
-  effectBefore: optionalText,
-  effectAfter: optionalText,
-  usage: optionalText,
-});
+export const projectDescriptionDraftSchema = z.preprocess(
+  migrateEffect,
+  z.object({
+    context: optionalText,
+    companySize: z.enum(companySizes).optional(),
+    duration: z.enum(durations).optional(),
+    teamSize: z.enum(teamSizes).optional(),
+    ownWork: optionalText,
+    role: z.enum(projectRoles).optional(),
+    ownership: optionalText,
+    effectType: z.enum(effectTypes).optional(),
+    effect: optionalText,
+  }),
+);
 export type ProjectDescriptionDraft = z.infer<typeof projectDescriptionDraftSchema>;
 
 function sentence(value: string | undefined) {
@@ -138,27 +129,20 @@ function capitalize(value: string) {
   return value.charAt(0).toUpperCase() + value.slice(1);
 }
 
-/** The effect line as shown to readers, without the effect-type prefix. */
+/** The effect answer as shown to readers. */
 export function effectSummary(description: ProjectDescriptionDraft) {
-  if (!description.effectType) return "";
-  if (description.effectType === "not_measured")
-    return sentence(`Nie mierzyliśmy. ${(description.usage ?? "").trim()}`);
-  const before = (description.effectBefore ?? "").trim();
-  const after = (description.effectAfter ?? "").trim();
-  return sentence(before && after ? `${before} → ${after}` : before || after);
+  return sentence(description.effect);
 }
 
 /**
- * Tekst aplikacji composed only from the candidate's own answers. It never adds generic
- * sentences, numbers or a stronger role, and it ignores the question 1 choices.
+ * Plain-text form of the Opis projektu, stored as the application's text for search and
+ * compatibility. It never adds generic sentences, numbers or a stronger role.
  */
 export function composeApplicationText(description: ProjectDescriptionDraft) {
   const effect =
-    description.effectType === "not_measured"
-      ? effectSummary(description)
-      : description.effectType && effectSummary(description)
-        ? `${capitalize(effectTypeLabels[description.effectType])}: ${effectSummary(description)}`
-        : "";
+    description.effectType && effectSummary(description)
+      ? `${capitalize(effectTypeLabels[description.effectType])}: ${effectSummary(description)}`
+      : "";
   return [
     sentence(description.context),
     sentence(description.ownWork),
@@ -178,7 +162,6 @@ export function contextSummary(description: ProjectDescriptionDraft) {
       : "",
     description.duration ? durationLabels[description.duration] : "",
     description.teamSize ? `zespół: ${teamSizeLabels[description.teamSize]}` : "",
-    description.confidentialClient ? "klient poufny" : "",
   ]
     .filter(Boolean)
     .join(" · ");

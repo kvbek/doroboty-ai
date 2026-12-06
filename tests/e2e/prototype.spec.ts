@@ -13,7 +13,6 @@ async function choose(page: Page, name: string) {
 }
 const project: ProjectDescription = {
   context: "Sklep internetowy z częściami rowerowymi, klienci nie znajdowali produktów",
-  confidentialClient: false,
   companySize: "21_200",
   duration: "3_6m",
   teamSize: "2_5",
@@ -21,8 +20,7 @@ const project: ProjectDescription = {
   role: "member",
   ownership: "Sposób indeksowania był moją decyzją, zakres ustalał lider",
   effectType: "quality",
-  effectBefore: "18% wyszukiwań bez wyniku",
-  effectAfter: "7%",
+  effect: "18% wyszukiwań bez wyniku → 7%",
 };
 const projectText = composeApplicationText(project);
 function approval(scope: Page | Locator) {
@@ -41,8 +39,7 @@ async function fillProject(scope: Page | Locator) {
   await scope.getByRole("radio", { name: "Jedna z kilku osób w zespole", exact: true }).check();
   await scope.getByLabel("Co było Twoją decyzją, a co decyzją innych?").fill(project.ownership);
   await scope.getByRole("radio", { name: "jakość", exact: true }).check();
-  await scope.getByLabel("Przed", { exact: true }).fill(project.effectBefore!);
-  await scope.getByLabel("Po", { exact: true }).fill(project.effectAfter!);
+  await scope.getByLabel("Opisz, co się zmieniło").fill(project.effect);
 }
 async function application(page: Page) {
   await choose(page, "Anna Kowalska");
@@ -156,9 +153,10 @@ test("published job → saved offer/draft → submitted application → employer
   await expect(page.getByRole("button", { name: "Przygotuj propozycję z AI" })).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Użyj propozycji" })).toHaveCount(0);
   await fillProject(page);
-  await expect(page.getByRole("textbox", { name: "Tekst aplikacji", exact: true })).toHaveValue(
-    projectText,
-  );
+  const preview = page.getByRole("region", { name: "Tak zobaczy to rekruter", exact: true });
+  await expect(preview).toContainText(project.ownWork);
+  await expect(preview).toContainText("18% wyszukiwań bez wyniku → 7%.");
+  await expect(page.getByRole("textbox", { name: "Tekst aplikacji" })).toHaveCount(0);
   await page.getByRole("button", { name: "Zapisz szkic" }).click();
   await expect(page.getByRole("status")).toHaveText("Szkic został zapisany.");
   expect(
@@ -182,7 +180,7 @@ test("published job → saved offer/draft → submitted application → employer
   await expect(projectPanel).toContainText("firma 21–200 osób · 3–6 mies. · zespół: 2–5");
   await expect(projectPanel).toContainText("Jedna z kilku osób w zespole");
   await expect(projectPanel).toContainText("18% wyszukiwań bez wyniku → 7%.");
-  await expect(projectPanel).toContainText(projectText);
+  await expect(projectPanel).not.toContainText("Tekst aplikacji");
   await expect(
     page.locator(".record-meta").getByText("Match Score: 84%", { exact: true }),
   ).toBeVisible();
@@ -393,13 +391,17 @@ test("application submission walks through missing answers and approval without 
   ).toBeFocused();
   await fillProject(page);
   await page.getByRole("radio", { name: "nie mierzyliśmy", exact: true }).check();
-  await expect(page.getByLabel("Przed", { exact: true })).toHaveCount(0);
+  const effect = page.getByLabel("Opisz, co się zmieniło");
+  await effect.fill("ab");
   await send.click();
-  await expect(page.getByLabel("Kto tego używał i jak długo?")).toBeFocused();
-  await page.getByLabel("Kto tego używał i jak długo?").fill("Około 25 osób od 4 miesięcy");
-  await expect(page.getByRole("textbox", { name: "Tekst aplikacji", exact: true })).toHaveValue(
-    /Nie mierzyliśmy\. Około 25 osób od 4 miesięcy\.$/,
+  await expect(effect).toBeFocused();
+  await expect(page.locator("#project-effect-error")).toHaveText(
+    "Odpowiedz na pytanie 4: opisz, co się zmieniło (co najmniej 3 znaki).",
   );
+  await effect.fill("Około 25 osób od 4 miesięcy");
+  await expect(
+    page.getByRole("region", { name: "Tak zobaczy to rekruter", exact: true }),
+  ).toContainText("nie mierzyliśmy");
   await send.click();
   await expect(page.getByRole("alert")).toHaveText(
     "Zatwierdź treść aplikacji i jej przesłanie pracodawcy.",
@@ -500,8 +502,6 @@ test("a Zapisany opis projektu is copied into another application without changi
   await page.goto("/#/aplikuj/ai-product-manager");
   await expect(page.getByRole("button", { name: "Użyj zapisanego opisu" })).toHaveCount(0);
   await fillProject(page);
-  const text = page.getByRole("textbox", { name: "Tekst aplikacji", exact: true });
-  await text.fill(`${projectText} Własne zdanie.`);
   await page.getByRole("button", { name: "Zapisz opis na koncie", exact: true }).click();
   await approval(page).check();
   await page.getByRole("button", { name: "Wyślij aplikację", exact: true }).click();
@@ -530,10 +530,9 @@ test("a Zapisany opis projektu is copied into another application without changi
   await expect(context).toBeFocused();
   await expect(page.getByText("Wczytano zapisany opis projektu.", { exact: true })).toBeVisible();
   await expect(page.getByRole("radio", { name: "jakość", exact: true })).toBeChecked();
-  await expect(text).toHaveValue(projectText);
-  await expect(page.locator("form .edited-text-marker")).toHaveCount(0);
+  await expect(page.getByLabel("Opisz, co się zmieniło")).toHaveValue(project.effect);
   await expect(approval(page)).not.toBeChecked();
-  await page.getByLabel("Po", { exact: true }).fill("5%");
+  await page.getByLabel("Opisz, co się zmieniło").fill("Spadek do 5% wyszukiwań bez wyniku");
   await page.getByRole("button", { name: "Zapisz opis na koncie", exact: true }).click();
   const saveDialog = page.getByRole("dialog", { name: "Zapisz opis na koncie" });
   await expect(saveDialog.getByRole("radio", { name: /^Zastąp: Sklep internetowy/ })).toBeChecked();
@@ -551,7 +550,7 @@ test("a Zapisany opis projektu is copied into another application without changi
     (key) => JSON.parse(localStorage.getItem(key)!).applications.at(-1),
     STORAGE_KEY,
   );
-  expect(sent.projectDescription.effectAfter).toBe("5%");
+  expect(sent.projectDescription.effect).toBe("Spadek do 5% wyszukiwań bez wyniku");
   expect(JSON.stringify(sent)).not.toContain(before[0].id);
   await page.goto("/#/app/profil");
   await expect(
@@ -628,7 +627,7 @@ test("profile previews and deletes Zapisane opisy projektów with focus and an e
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
 
-test("review fixes: legacy notice, typed text, per-offer state and live count", async ({
+test("review fixes: legacy notice, confirmation over answers and per-offer state", async ({
   page,
 }) => {
   const legacy = initialState();
@@ -665,32 +664,26 @@ test("review fixes: legacy notice, typed text, per-offer state and live count", 
   await expect(page.locator("main form")).toContainText(
     "Odpowiedź zapisana przed czterema pytaniami.",
   );
-  const text = page.getByRole("textbox", { name: "Tekst aplikacji", exact: true });
-  const count = page.locator("#application-text-count");
-  await expect(count).toHaveText("Minimum 20 znaków. Obecnie: 0.");
-  await text.fill("Mój własny akapit o projekcie.");
-  await expect(count).toHaveText("Minimum 20 znaków. Obecnie: 30.");
-  await expect(text).toHaveAttribute("aria-describedby", /application-text-count/);
+  const context = page.getByRole("textbox", {
+    name: "Czego dotyczył projekt lub inicjatywa?",
+    exact: true,
+  });
+  await context.fill("Mój własny początek odpowiedzi");
   await page.getByRole("button", { name: "Użyj zapisanego opisu", exact: true }).click();
   await page
     .getByRole("dialog", { name: "Użyj zapisanego opisu" })
     .getByRole("button", { name: /^Użyj: Sklep internetowy/ })
     .click();
   const confirm = page.getByRole("alertdialog", { name: "Zastąpić obecne odpowiedzi?" });
-  await expect(confirm).toBeVisible();
+  await expect(confirm).toContainText("Odpowiedzi w formularzu zostaną zastąpione");
   await confirm.getByRole("button", { name: "Anuluj", exact: true }).click();
-  await expect(text).toHaveValue("Mój własny akapit o projekcie.");
-  const context = page.getByRole("textbox", {
-    name: "Czego dotyczył projekt lub inicjatywa?",
-    exact: true,
-  });
+  await expect(context).toHaveValue("Mój własny początek odpowiedzi");
   await context.fill("Odpowiedź tylko dla pierwszej oferty");
   await page.evaluate((slug) => {
     location.hash = `#/aplikuj/${slug}`;
   }, legacy.jobs[1].slug);
   await expect(page.getByRole("complementary", { name: legacy.jobs[1].title })).toBeVisible();
   await expect(context).toHaveValue("");
-  await expect(text).toHaveValue("");
   await expect(notice).toHaveCount(0);
 });
 
@@ -717,46 +710,32 @@ test("vague own-work answers get a polite hint that never blocks sending", async
   await expect(page.getByText("Aplikacja została wysłana.", { exact: false })).toBeVisible();
 });
 
-test("Szkic aplikacji resumes partial answers, choices, edited text and marker after reload", async ({
-  page,
-}) => {
+test("Szkic aplikacji resumes partial answers and choices after reload", async ({ page }) => {
   await choose(page, "Anna Kowalska");
   await page.goto("/#/aplikuj/ai-product-manager");
   const context = page.getByRole("textbox", {
     name: "Czego dotyczył projekt lub inicjatywa?",
     exact: true,
   });
-  const text = page.getByRole("textbox", { name: "Tekst aplikacji", exact: true });
-  const marker = page.locator("form .edited-text-marker");
+  const preview = page.getByRole("region", { name: "Tak zobaczy to rekruter", exact: true });
   await context.fill(project.context);
   await page.getByRole("radio", { name: "nie dotyczy", exact: true }).check();
   await page.getByRole("radio", { name: "Samodzielnie", exact: true }).check();
-  const partial = `${project.context}. Rola: praca samodzielna. Własne zdanie kandydatki.`;
-  await text.fill(partial);
-  await expect(marker).toBeVisible();
-  const editedAt = await marker.locator("time").getAttribute("datetime");
+  await expect(preview).toContainText(project.context);
+  await expect(preview.getByText("Jeszcze bez odpowiedzi")).toHaveCount(3);
   await approval(page).check();
   await page.getByRole("button", { name: "Zapisz szkic", exact: true }).click();
   await expect(page.getByText("Szkic został zapisany.", { exact: true })).toBeVisible();
   expect(
     await page.evaluate((key) => JSON.parse(localStorage.getItem(key)!).drafts.at(-1), STORAGE_KEY),
   ).toMatchObject({
-    answer: partial,
-    textEditedAt: editedAt,
-    projectDescription: {
-      context: project.context,
-      companySize: "not_applicable",
-      role: "solo",
-      confidentialClient: false,
-    },
+    projectDescription: { context: project.context, companySize: "not_applicable", role: "solo" },
   });
   await page.reload();
   await expect(context).toHaveValue(project.context);
   await expect(page.getByRole("radio", { name: "nie dotyczy", exact: true })).toBeChecked();
   await expect(page.getByRole("radio", { name: "Samodzielnie", exact: true })).toBeChecked();
   await expect(page.getByRole("radio", { name: "3–6 mies.", exact: true })).not.toBeChecked();
-  await expect(text).toHaveValue(partial);
-  await expect(marker.locator("time")).toHaveAttribute("datetime", editedAt!);
   await expect(approval(page)).not.toBeChecked();
   await page.getByRole("radio", { name: "3–6 mies.", exact: true }).check();
   await page.getByRole("radio", { name: "tylko ja", exact: true }).check();
@@ -765,88 +744,23 @@ test("Szkic aplikacji resumes partial answers, choices, edited text and marker a
     .fill(project.ownWork);
   await page.getByLabel("Co było Twoją decyzją, a co decyzją innych?").fill(project.ownership);
   await page.getByRole("radio", { name: "nie mierzyliśmy", exact: true }).check();
-  await page.getByLabel("Kto tego używał i jak długo?").fill("Zespół obsługi przez pół roku");
-  await expect(text).toHaveValue(partial);
-  await expect(page.getByText("Twoje odpowiedzi zmieniły się po edycji tekstu.")).toBeVisible();
+  await page.getByLabel("Opisz, co się zmieniło").fill("Zespół obsługi korzystał przez pół roku");
+  await expect(preview.getByText("Jeszcze bez odpowiedzi")).toHaveCount(0);
   await approval(page).check();
   await page.getByRole("button", { name: "Wyślij aplikację", exact: true }).click();
   await expect(page.getByText("Aplikacja została wysłana.", { exact: false })).toBeVisible();
   const stored = await page.evaluate((key) => JSON.parse(localStorage.getItem(key)!), STORAGE_KEY);
   expect(stored.drafts).toEqual([]);
   expect(stored.applications.at(-1)).toMatchObject({
-    answer: partial,
-    textEditedAt: editedAt,
     projectDescription: { companySize: "not_applicable", effectType: "not_measured" },
   });
+  expect(stored.applications.at(-1).textEditedAt).toBeUndefined();
   await page.getByRole("link", { name: "AI Product Manager", exact: true }).click();
   const panel = page.getByRole("tabpanel", { name: "Projekt", exact: true });
   await expect(panel).toContainText("3–6 mies. · zespół: tylko ja");
   await expect(panel).not.toContainText("nie dotyczy");
-  await expect(panel).toContainText("Nie mierzyliśmy. Zespół obsługi przez pół roku.");
-});
-
-test("edited Tekst aplikacji is marked for candidate and employer and can be recomposed", async ({
-  page,
-}) => {
-  await choose(page, "Anna Kowalska");
-  await page.goto("/#/aplikuj/ai-product-manager");
-  await fillProject(page);
-  const text = page.getByRole("textbox", { name: "Tekst aplikacji", exact: true });
-  const marker = page.locator("form .edited-text-marker");
-  await expect(text).toHaveValue(projectText);
-  await expect(marker).toHaveCount(0);
-  await approval(page).check();
-  await text.fill(`${projectText} Chętnie opowiem o testach.`);
-  await expect(marker).toHaveText(/^Tekst edytowany · \d{1,2} [a-zż]{3} 2026, \d{2}:\d{2}$/);
-  await expect(approval(page)).not.toBeChecked();
-  await text.fill(projectText);
-  await expect(marker).toHaveCount(0);
-  await text.fill(`${projectText} Chętnie opowiem o testach.`);
-  const ownership = page.getByLabel("Co było Twoją decyzją, a co decyzją innych?");
-  await ownership.fill("Zakres ustalał lider, testy były moją decyzją");
-  await expect(text).toHaveValue(`${projectText} Chętnie opowiem o testach.`);
-  await expect(page.getByText("Twoje odpowiedzi zmieniły się po edycji tekstu.")).toBeVisible();
-  await page.getByRole("button", { name: "Złóż tekst od nowa", exact: true }).click();
-  const dialog = page.getByRole("alertdialog", { name: "Złożyć tekst od nowa?" });
-  await expect(dialog).toBeVisible();
-  await dialog.getByRole("button", { name: "Anuluj", exact: true }).click();
-  await expect(text).toHaveValue(`${projectText} Chętnie opowiem o testach.`);
-  await page.getByRole("button", { name: "Złóż tekst od nowa", exact: true }).click();
-  await dialog.getByRole("button", { name: "Złóż od nowa", exact: true }).click();
-  const recomposed = composeApplicationText({
-    ...project,
-    ownership: "Zakres ustalał lider, testy były moją decyzją",
-  });
-  await expect(text).toHaveValue(recomposed);
-  await expect(text).toBeFocused();
-  await expect(marker).toHaveCount(0);
-  await expect(page.getByText("Twoje odpowiedzi zmieniły się po edycji tekstu.")).toHaveCount(0);
-  const editedText = `${recomposed} Chętnie opowiem o testach.`;
-  await text.fill(editedText);
-  await approval(page).check();
-  await page.getByRole("button", { name: "Wyślij aplikację", exact: true }).click();
-  await expect(page.getByText("Aplikacja została wysłana.", { exact: false })).toBeVisible();
-  const stored = await page.evaluate(
-    (key) => JSON.parse(localStorage.getItem(key)!).applications.at(-1),
-    STORAGE_KEY,
-  );
-  expect(stored.answer).toBe(editedText);
-  expect(stored.textEditedAt).toMatch(/^2026|^20\d\d-/);
-  await page.getByRole("link", { name: "AI Product Manager", exact: true }).click();
-  const candidatePanel = page.getByRole("tabpanel", { name: "Projekt", exact: true });
-  await expect(candidatePanel.locator(".edited-text-marker")).toHaveText(/^Tekst edytowany · /);
-  await expect(candidatePanel).toContainText(editedText);
-  await choose(page, "Karolina Wiśniewska");
-  await page.goto(`/#/app/kandydaci/${stored.id}`);
-  const employerPanel = page.getByRole("tabpanel", { name: "Projekt", exact: true });
-  await expect(employerPanel.locator(".edited-text-marker time")).toHaveAttribute(
-    "datetime",
-    stored.textEditedAt,
-  );
-  await expect(employerPanel).toContainText(editedText);
-  await expect(
-    page.locator(".record-meta").getByText("Match Score: 84%", { exact: true }),
-  ).toBeVisible();
+  await expect(panel).toContainText("Zespół obsługi korzystał przez pół roku.");
+  await expect(panel).not.toContainText("Tekst aplikacji");
 });
 
 for (const width of [1440, 375]) {
@@ -896,14 +810,12 @@ for (const width of [1440, 375]) {
       ),
     ).toBe(true);
     await fillProject(form);
-    const after = page.getByLabel("Po", { exact: true });
+    const after = page.getByLabel("Opisz, co się zmieniło");
     await after.focus();
     await page.keyboard.press("Tab");
     await expect(
       page.getByRole("button", { name: "Zapisz opis na koncie", exact: true }),
     ).toBeFocused();
-    await page.keyboard.press("Tab");
-    await expect(page.getByRole("textbox", { name: "Tekst aplikacji", exact: true })).toBeFocused();
     await page.keyboard.press("Tab");
     await expect(approval(page)).toBeFocused();
     await page.keyboard.press("Tab");
@@ -930,7 +842,7 @@ for (const width of [1440, 375]) {
       path: `artifacts/application-four-questions-${width}.png`,
       fullPage: true,
     });
-    await page.getByRole("textbox", { name: "Tekst aplikacji", exact: true }).focus();
+    await page.getByRole("button", { name: "Zapisz opis na koncie", exact: true }).focus();
     await page.keyboard.press("Tab");
     await page.keyboard.press("Space");
     await page.keyboard.press("Tab");
@@ -949,7 +861,7 @@ for (const width of [1440, 375]) {
     });
     await page.reload();
     await page.getByRole("link", { name: job.title, exact: true }).click();
-    await expect(page.locator("main")).toContainText(projectText);
+    await expect(page.locator("main")).toContainText(project.ownWork);
     await expect(page.locator("main")).not.toContainText(draft.notes);
     await expect(page.locator("main")).not.toContainText(draft.generated);
   });
@@ -1525,7 +1437,7 @@ function p13Scenario(long = false): State {
     context: word + project.context + (long ? " w wielu oddziałach ".repeat(20) : ""),
     ownWork: word + project.ownWork,
     ownership: word + project.ownership,
-    effectBefore: word + project.effectBefore,
+    effect: word + project.effect,
   };
   const composed = composeApplicationText(description);
   state.applications.push({
@@ -1539,9 +1451,8 @@ function p13Scenario(long = false): State {
     cv: state.people.find((person) => person.id === "candidate-anna")!.cv,
     score: state.people.find((person) => person.id === "candidate-anna")!.exampleScore,
     summary: state.people.find((person) => person.id === "candidate-anna")!.exampleSummary,
-    answer: `${composed} Chętnie opowiem o szczegółach.`,
+    answer: composed,
     projectDescription: description,
-    textEditedAt: "2026-11-20T09:30:00.000Z",
     events: [{ stage: "submitted", at: "2026-11-20T10:00:00.000Z", note: "" }],
   });
   state.savedDescriptions = Array.from({ length: long ? 10 : 2 }, (_, index) => ({
@@ -1555,9 +1466,8 @@ function p13Scenario(long = false): State {
     jobId: state.jobs[0].id,
     notes: "",
     generated: "",
-    answer: `${composed} Własne zdanie.`,
+    answer: composed,
     projectDescription: description,
-    textEditedAt: "2026-11-21T09:00:00.000Z",
   });
   return stateSchema.parse(state);
 }
@@ -1590,11 +1500,9 @@ test("P13 scenario data round-trips through export, import and reset", async ({ 
   await importFile("eksport-p13.json", exported);
   expect(await stored()).toEqual(scenario);
   await page.goto("/#/app/aplikacje/anna-p13");
-  await expect(
-    page
-      .getByRole("tabpanel", { name: "Projekt", exact: true })
-      .locator(".edited-text-marker time"),
-  ).toHaveAttribute("datetime", "2026-11-20T09:30:00.000Z");
+  await expect(page.getByRole("tabpanel", { name: "Projekt", exact: true })).toContainText(
+    project.ownWork,
+  );
   await page.goto("/#/app/settings");
   await page.getByRole("button", { name: "Resetuj scenariusz", exact: true }).click();
   await page.getByRole("button", { name: "Resetuj", exact: true }).click();
@@ -1642,12 +1550,11 @@ test("P13 screens reflow at 1280/850/390/320 with long Polish content and pass a
             exact: true,
           }),
         ).toHaveValue(new RegExp(longWord));
-        await expect(page.locator("form .edited-text-marker")).toBeVisible();
+        await expect(
+          page.getByRole("region", { name: "Tak zobaczy to rekruter", exact: true }),
+        ).toContainText(longWord);
         await page.getByRole("button", { name: "Wyślij aplikację", exact: true }).click();
         await expect(page.locator("#application-consent-error")).toBeVisible();
-        await expect(page.getByText("Twoje odpowiedzi zmieniły się po edycji tekstu.")).toHaveCount(
-          0,
-        );
       },
     ],
     [

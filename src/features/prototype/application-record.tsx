@@ -28,7 +28,6 @@ export function ApplicationRecord({
     | "stage"
     | "answer"
     | "projectDescription"
-    | "textEditedAt"
     | "cv"
     | "score"
     | "summary"

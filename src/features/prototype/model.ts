@@ -124,7 +124,7 @@ const applicationSchema = z.object({
   generatedAnswer: text,
   /** Opis projektu; absent on applications sent before the four questions. */
   projectDescription: projectDescriptionSchema.optional(),
-  /** Last manual change of the Tekst aplikacji before sending; absent when it equals the composition. */
+  /** Legacy: edit time of a hand-edited text from earlier test saves; no longer produced or shown. */
   textEditedAt: z.iso.datetime().optional(),
   score: z.number().int().min(0).max(100),
   summary: text,
@@ -240,16 +240,13 @@ export type Action =
       generated: string;
       answer: string;
       projectDescription?: ProjectDescriptionDraft;
-      textEditedAt?: string;
     }
   | {
       type: "submit";
       jobId: string;
       notes: string;
       generated: string;
-      answer: string;
       projectDescription: ProjectDescription;
-      textEditedAt?: string;
       consent: boolean;
     }
   | { type: "save_description"; description: ProjectDescription; replaceId?: string }
@@ -341,11 +338,6 @@ export function transition(
     if (!job) return fail("Oferta nie jest dostępna.");
     const description = projectDescriptionSchema.safeParse(action.projectDescription);
     if (!description.success) return fail("Odpowiedz na wszystkie 4 pytania.");
-    const edited = action.answer.trim() !== composeApplicationText(description.data);
-    if (edited && (!action.textEditedAt || Date.parse(action.textEditedAt) > Date.parse(now)))
-      fail("Brakuje daty edycji tekstu aplikacji.");
-    if (!edited && action.textEditedAt)
-      fail("Tekst aplikacji nie był edytowany, więc nie może mieć daty edycji.");
     if (!action.consent) fail("Zatwierdź treść i zgodę na przesłanie aplikacji.");
     if (s.applications.some((x) => x.candidateId === p.id && x.jobId === job.id))
       fail("Aplikacja na tę ofertę została już wysłana.");
@@ -358,11 +350,10 @@ export function transition(
         jobTitle: job.title,
         candidateName: p.name,
         cv: p.cv,
-        answer: action.answer.trim(),
+        answer: composeApplicationText(description.data),
         sourceNotes: action.notes,
         generatedAnswer: action.generated,
         projectDescription: description.data,
-        textEditedAt: edited ? action.textEditedAt : undefined,
         score: p.exampleScore,
         summary: p.exampleSummary,
         stage: "submitted",

@@ -1,7 +1,5 @@
 import type { MutableRefObject, ReactNode } from "react";
 import { ChoiceGroup } from "@/components/choice-group";
-import { Checkbox } from "@/components/ui/checkbox";
-import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Field } from "./field";
 import {
@@ -15,10 +13,9 @@ import {
   MIN_CONTEXT_LENGTH,
   MIN_OWN_WORK_LENGTH,
   MIN_OWNERSHIP_LENGTH,
-  MIN_USAGE_LENGTH,
+  MIN_EFFECT_LENGTH,
   PROJECT_TEXT_MAX,
-  effectIssues,
-  projectDescriptionFieldsSchema,
+  projectDescriptionSchema,
   projectRoles,
   roleLabels,
   teamSizeLabels,
@@ -37,7 +34,6 @@ export const projectFields = [
   "ownership",
   "effectType",
   "effect",
-  "usage",
 ] as const;
 export type ProjectField = (typeof projectFields)[number];
 export type ProjectErrors = Partial<Record<ProjectField, string>>;
@@ -54,57 +50,36 @@ const messages: Record<ProjectField, string> = {
   role: "Pytanie 3: wybierz swoją rolę.",
   ownership: `Odpowiedz na pytanie 3: co było Twoją decyzją, a co decyzją innych (co najmniej ${MIN_OWNERSHIP_LENGTH} znaków).`,
   effectType: "Pytanie 4: wybierz rodzaj efektu.",
-  effect: "Odpowiedz na pytanie 4: wpisz wartość przed albo po.",
-  usage: `Odpowiedz na pytanie 4: kto tego używał i jak długo (co najmniej ${MIN_USAGE_LENGTH} znaki).`,
+  effect: `Odpowiedz na pytanie 4: opisz, co się zmieniło (co najmniej ${MIN_EFFECT_LENGTH} znaki).`,
 };
-/** Maps a schema issue path to the form field that shows its message. */
-const fieldForPath: Record<string, ProjectField> = {
-  context: "context",
-  companySize: "companySize",
-  duration: "duration",
-  teamSize: "teamSize",
-  ownWork: "ownWork",
-  role: "role",
-  ownership: "ownership",
-  effectType: "effectType",
-  effectBefore: "effect",
-  effectAfter: "effect",
-  usage: "usage",
-};
+const isProjectField = (key: unknown): key is ProjectField =>
+  (projectFields as readonly unknown[]).includes(key);
 
 /**
  * Errors in question order, derived from the shared Opis projektu schema; an empty object means
- * the description is complete. Effect rules are checked as soon as an effect type is chosen.
+ * the description is complete.
  */
 export function validateProjectDescription(value: ProjectDescriptionDraft): ProjectErrors {
-  const cleaned = cleanProjectDescription(value);
-  const found = new Set<ProjectField>();
-  const result = projectDescriptionFieldsSchema.safeParse(cleaned);
-  for (const issue of result.success ? [] : result.error.issues) {
-    const field = fieldForPath[String(issue.path[0])];
-    if (field) found.add(field);
-  }
-  if (cleaned.effectType)
-    for (const issue of effectIssues({ ...cleaned, effectType: cleaned.effectType }))
-      found.add(fieldForPath[issue.path]);
+  const result = projectDescriptionSchema.safeParse(value);
+  const found = new Set(
+    (result.success ? [] : result.error.issues)
+      .map((issue) => issue.path[0])
+      .filter(isProjectField),
+  );
   const errors: ProjectErrors = {};
   for (const field of projectFields) if (found.has(field)) errors[field] = messages[field];
   return errors;
 }
 
-/** Keeps only the effect fields that belong to the selected effect type. */
+/** A copy of the answers without empty optional keys. */
 export function cleanProjectDescription(value: ProjectDescriptionDraft): ProjectDescriptionDraft {
-  const { effectBefore, effectAfter, usage, ...rest } = value;
-  const confidentialClient = value.confidentialClient ?? false;
-  if (value.effectType === "not_measured") return { ...rest, confidentialClient, usage };
-  if (value.effectType) return { ...rest, confidentialClient, effectBefore, effectAfter };
-  return { ...rest, confidentialClient, effectBefore, effectAfter, usage };
+  return Object.fromEntries(
+    Object.entries(value).filter(([, item]) => item !== undefined),
+  ) as ProjectDescriptionDraft;
 }
 
 export function isProjectDescriptionEmpty(value: ProjectDescriptionDraft) {
-  return !Object.entries(value).some(([key, item]) =>
-    key === "confidentialClient" ? item === true : typeof item === "string" && item.trim() !== "",
-  );
+  return !Object.values(value).some((item) => typeof item === "string" && item.trim() !== "");
 }
 
 const options = <T extends string>(values: readonly T[], labels: Record<T, string>) =>
@@ -147,10 +122,11 @@ export function ProjectDescriptionFields({
   return (
     <>
       <section className="application-form-section project-intro" aria-labelledby="project-why">
-        <h3 id="project-why">Dlaczego te pytania?</h3>
+        <h3 id="project-why">Twoja szansa, żeby się wyróżnić</h3>
         <p className="application-help">
-          Rekruterzy mówią, że wiele zgłoszeń brzmi tak samo. Cztery krótkie odpowiedzi o jednym
-          projekcie lub inicjatywie pokazują, co było Twoją pracą, i to one trafiają do firmy.
+          Cztery krótkie odpowiedzi o jednym projekcie lub inicjatywie pokażą firmie Twój konkretny
+          wkład: co było Twoją pracą, kto jeszcze w niej uczestniczył i co dzięki niej się zmieniło.
+          To właśnie te odpowiedzi zobaczy rekruter.
         </p>
       </section>
       {beforeQuestions}
@@ -176,14 +152,6 @@ export function ProjectDescriptionFields({
           onChange={(event) => set("context", event.target.value)}
         />
         <ErrorText id="project-context-error" error={errors.context} />
-        <label className="application-consent project-confidential">
-          <Checkbox
-            disabled={disabled}
-            checked={value.confidentialClient ?? false}
-            onCheckedChange={(checked) => set("confidentialClient", checked)}
-          />
-          <span>Klient jest poufny – podaję branżę zamiast nazwy</span>
-        </label>
         <div className="project-choices">
           <ChoiceGroup
             legend="Wielkość firmy"
@@ -294,10 +262,6 @@ export function ProjectDescriptionFields({
       <section className="application-form-section project-question" aria-labelledby="q4-title">
         <p className="project-step">Pytanie 4 z 4</p>
         <h3 id="q4-title">Co się zmieniło dzięki temu projektowi?</h3>
-        <p className="application-help">
-          Najlepiej liczba „przed → po”. Jeśli dane są poufne, wystarczy procent albo rząd
-          wielkości.
-        </p>
         <ChoiceGroup
           legend="Rodzaj efektu"
           name="project-effect-type"
@@ -309,62 +273,29 @@ export function ProjectDescriptionFields({
           errorId="project-effect-type-error"
           inputRef={register("effectType")}
         />
-        {value.effectType === "not_measured" ? (
-          <div className="project-field">
-            <Field label="Kto tego używał i jak długo?">
-              <Textarea
-                id="project-usage"
-                ref={register("usage")}
-                aria-describedby={errors.usage ? "project-usage-error" : undefined}
-                aria-invalid={errors.usage ? true : undefined}
-                maxLength={PROJECT_TEXT_MAX}
-                rows={2}
-                disabled={disabled}
-                value={value.usage ?? ""}
-                onChange={(event) => set("usage", event.target.value)}
-              />
-            </Field>
-            <ErrorText id="project-usage-error" error={errors.usage} />
-          </div>
-        ) : value.effectType ? (
-          <div className="project-field">
-            <div className="project-effect">
-              <Field label="Przed">
-                <Input
-                  id="project-effect-before"
-                  ref={register("effect")}
-                  aria-describedby={described(
-                    "project-effect-note",
-                    errors.effect && "project-effect-error",
-                  )}
-                  aria-invalid={errors.effect ? true : undefined}
-                  maxLength={PROJECT_TEXT_MAX}
-                  disabled={disabled}
-                  value={value.effectBefore ?? ""}
-                  onChange={(event) => set("effectBefore", event.target.value)}
-                />
-              </Field>
-              <Field label="Po">
-                <Input
-                  id="project-effect-after"
-                  aria-describedby={described(
-                    "project-effect-note",
-                    errors.effect && "project-effect-error",
-                  )}
-                  aria-invalid={errors.effect ? true : undefined}
-                  maxLength={PROJECT_TEXT_MAX}
-                  disabled={disabled}
-                  value={value.effectAfter ?? ""}
-                  onChange={(event) => set("effectAfter", event.target.value)}
-                />
-              </Field>
-            </div>
-            <p className="application-help" id="project-effect-note">
-              Wpisz tylko to, co wiesz. Nie dodamy żadnej liczby od siebie.
-            </p>
-            <ErrorText id="project-effect-error" error={errors.effect} />
-          </div>
-        ) : null}
+        <div className="project-field">
+          <Field label="Opisz, co się zmieniło">
+            <Textarea
+              id="project-effect"
+              ref={register("effect")}
+              aria-describedby={described(
+                "project-effect-hint",
+                errors.effect && "project-effect-error",
+              )}
+              aria-invalid={errors.effect ? true : undefined}
+              maxLength={PROJECT_TEXT_MAX}
+              rows={3}
+              disabled={disabled}
+              value={value.effect ?? ""}
+              onChange={(event) => set("effect", event.target.value)}
+            />
+          </Field>
+          <p className="application-help" id="project-effect-hint">
+            Np. liczba przed i po, procent, rząd wielkości albo kto tego używał i jak długo. Jeśli
+            dane są poufne, wystarczy przybliżenie. Wpisz tylko to, co wiesz.
+          </p>
+          <ErrorText id="project-effect-error" error={errors.effect} />
+        </div>
       </section>
     </>
   );
