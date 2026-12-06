@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { validateProjectDescription } from "./project-description-form";
 import {
   composeApplicationText,
   contextSummary,
@@ -124,5 +125,39 @@ describe("Zapisany opis projektu name", () => {
     expect(name).toBe(
       "W hurtowni elektrycznej handlowcy dobierali zamienniki z katalogu trzydziestu…",
     );
+  });
+});
+
+describe("form validation derived from the shared schema", () => {
+  it("agrees with the schema for complete and incomplete descriptions", () => {
+    const complete = {
+      ...base,
+      effectType: "time" as const,
+      usage: undefined,
+      effectAfter: "3 min",
+    };
+    expect(validateProjectDescription(complete)).toEqual({});
+    expect(projectDescriptionSchema.safeParse(complete).success).toBe(true);
+    expect(Object.keys(validateProjectDescription({}))).toEqual([
+      "context",
+      "companySize",
+      "duration",
+      "teamSize",
+      "ownWork",
+      "role",
+      "ownership",
+      "effectType",
+    ]);
+  });
+  it("reports effect problems while other answers are still missing", () => {
+    expect(
+      Object.keys(validateProjectDescription({ context: "krótko", effectType: "money" })),
+    ).toContain("effect");
+    expect(
+      Object.keys(validateProjectDescription({ effectType: "not_measured", usage: "ab" })),
+    ).toContain("usage");
+    const errors = validateProjectDescription({ ...base, ownWork: "abc" });
+    expect(Object.keys(errors)).toEqual(["ownWork"]);
+    expect(projectDescriptionSchema.safeParse({ ...base, ownWork: "abc" }).success).toBe(false);
   });
 });

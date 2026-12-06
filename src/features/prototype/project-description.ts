@@ -69,42 +69,48 @@ export const MIN_USAGE_LENGTH = 3;
 const optionalText = z.string().trim().max(PROJECT_TEXT_MAX).optional();
 const filled = (value: string | undefined) => (value ?? "").trim().length > 0;
 
-export const projectDescriptionSchema = z
-  .object({
-    context: z.string().trim().min(MIN_CONTEXT_LENGTH).max(PROJECT_TEXT_MAX),
-    confidentialClient: z.boolean(),
-    companySize: z.enum(companySizes),
-    duration: z.enum(durations),
-    teamSize: z.enum(teamSizes),
-    ownWork: z.string().trim().min(MIN_OWN_WORK_LENGTH).max(PROJECT_TEXT_MAX),
-    role: z.enum(projectRoles),
-    ownership: z.string().trim().min(MIN_OWNERSHIP_LENGTH).max(PROJECT_TEXT_MAX),
-    effectType: z.enum(effectTypes),
-    effectBefore: optionalText,
-    effectAfter: optionalText,
-    usage: optionalText,
-  })
-  .superRefine((value, ctx) => {
-    if (value.effectType === "not_measured") {
-      if ((value.usage ?? "").trim().length < MIN_USAGE_LENGTH)
-        ctx.addIssue({ code: "custom", path: ["usage"], message: "Usage is required" });
-      if (filled(value.effectBefore) || filled(value.effectAfter))
-        ctx.addIssue({
-          code: "custom",
-          path: ["effectBefore"],
-          message: "No numbers when unmeasured",
-        });
-    } else {
-      if (!filled(value.effectBefore) && !filled(value.effectAfter))
-        ctx.addIssue({
-          code: "custom",
-          path: ["effectBefore"],
-          message: "Before or after required",
-        });
-      if (filled(value.usage))
-        ctx.addIssue({ code: "custom", path: ["usage"], message: "Usage only when unmeasured" });
-    }
-  });
+/** Field rules of the Opis projektu, without the cross-field effect rules. */
+export const projectDescriptionFieldsSchema = z.object({
+  context: z.string().trim().min(MIN_CONTEXT_LENGTH).max(PROJECT_TEXT_MAX),
+  confidentialClient: z.boolean(),
+  companySize: z.enum(companySizes),
+  duration: z.enum(durations),
+  teamSize: z.enum(teamSizes),
+  ownWork: z.string().trim().min(MIN_OWN_WORK_LENGTH).max(PROJECT_TEXT_MAX),
+  role: z.enum(projectRoles),
+  ownership: z.string().trim().min(MIN_OWNERSHIP_LENGTH).max(PROJECT_TEXT_MAX),
+  effectType: z.enum(effectTypes),
+  effectBefore: optionalText,
+  effectAfter: optionalText,
+  usage: optionalText,
+});
+
+export type EffectIssue = { path: "effectBefore" | "usage"; message: string };
+/** Cross-field effect rules; needs a chosen effect type. Shared by the schema and the form. */
+export function effectIssues(value: {
+  effectType: EffectType;
+  effectBefore?: string;
+  effectAfter?: string;
+  usage?: string;
+}): EffectIssue[] {
+  const issues: EffectIssue[] = [];
+  if (value.effectType === "not_measured") {
+    if ((value.usage ?? "").trim().length < MIN_USAGE_LENGTH)
+      issues.push({ path: "usage", message: "Usage is required" });
+    if (filled(value.effectBefore) || filled(value.effectAfter))
+      issues.push({ path: "effectBefore", message: "No numbers when unmeasured" });
+  } else {
+    if (!filled(value.effectBefore) && !filled(value.effectAfter))
+      issues.push({ path: "effectBefore", message: "Before or after required" });
+    if (filled(value.usage)) issues.push({ path: "usage", message: "Usage only when unmeasured" });
+  }
+  return issues;
+}
+
+export const projectDescriptionSchema = projectDescriptionFieldsSchema.superRefine((value, ctx) => {
+  for (const issue of effectIssues(value))
+    ctx.addIssue({ code: "custom", path: [issue.path], message: issue.message });
+});
 export type ProjectDescription = z.infer<typeof projectDescriptionSchema>;
 
 /** Unfinished answers kept in a Szkic aplikacji; no completeness rules. */

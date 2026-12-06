@@ -205,7 +205,7 @@ export function UseSavedDescriptionControl({
           if (!value) setPending(null);
         }}
         title="Zastąpić obecne odpowiedzi?"
-        description="Odpowiedzi w formularzu zostaną zastąpione zapisanym opisem. Tekst aplikacji złożymy od nowa."
+        description="Odpowiedzi i tekst aplikacji w formularzu zostaną zastąpione zapisanym opisem. Tekst aplikacji złożymy od nowa."
         label="Zastąp odpowiedzi"
         pending={false}
         onConfirm={() => {

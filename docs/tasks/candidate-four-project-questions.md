@@ -553,3 +553,16 @@ Existing journeys were updated for the new Tab stop and the additional text erro
 #### Verification that actually ran
 
 `./scripts/verify` exited 0. It covered formatting, the kit check (67 files), lint, types, 52 unit tests, the baseline packet, the build and 42 Chromium journeys. This is local evidence only. Nothing was pushed, and no CI, deployment or human usability session is claimed.
+
+### Code review fixes (2026-12-06)
+
+A `/code-review` of the branch reported six findings. All were fixed:
+
+1. **Legacy draft notice.** Saving a Szkic aplikacji with no answers no longer stores an empty Opis projektu, so a pre-four-questions draft keeps its notice and earlier text. A draft is legacy only without a description and without an edit time. An edited text restores from a draft even with empty answers.
+2. **Loading over a typed text.** "Użyj zapisanego opisu" now also asks "Zastąpić obecne odpowiedzi?" when the candidate has a hand-edited text, and the dialog text mentions the text.
+3. **Edit-time comparison.** Submit compares `Date.parse` instants, not strings, so timestamps without milliseconds are no longer treated as being in the future within the same second.
+4. **Per-offer form state (pre-existing).** The apply route renders `ApplyPage` keyed by slug, so changing offers remounts the form from that offer's own draft.
+5. **Shared schema.** Form validation is derived from `projectDescriptionFieldsSchema` and the shared `effectIssues` rules, which the full schema also uses, instead of duplicated checks (AGENTS.md: "Share plain Zod schemas between forms and domain operations"). Effect errors still show while other answers are missing.
+6. **Live count.** "Minimum 20 znaków. Obecnie: N." is restored under the Tekst aplikacji and replaced by the error when invalid.
+
+FEATURES.md updates CAN-09 and CAN-19. Verification: `./scripts/verify` exited 0, with 55 unit tests (new: instant comparison, and validator–schema agreement) and 43 Chromium journeys. The new journey covers the legacy notice after an empty save, the live count, the confirmation over typed text, and form reset on offer change.

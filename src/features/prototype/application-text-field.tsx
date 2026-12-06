@@ -34,7 +34,7 @@ export function ApplicationTextField({
   const describedBy = [
     "application-text-help",
     editedAt && "application-text-edited",
-    invalid && "application-text-error",
+    invalid ? "application-text-error" : "application-text-count",
   ]
     .filter(Boolean)
     .join(" ");
@@ -66,10 +66,14 @@ export function ApplicationTextField({
         value={value}
         onChange={(event) => onChange(event.target.value)}
       />
-      {invalid && (
+      {invalid ? (
         <p id="application-text-error" className="error-message" role="alert">
           Tekst aplikacji jest za krótki. Wpisz co najmniej {MIN_APPLICATION_ANSWER_LENGTH} znaków
           (obecnie: {length}).
+        </p>
+      ) : (
+        <p id="application-text-count" className="application-help application-text-count">
+          Minimum {MIN_APPLICATION_ANSWER_LENGTH} znaków. Obecnie: {length}.
         </p>
       )}
       {answersChanged && (

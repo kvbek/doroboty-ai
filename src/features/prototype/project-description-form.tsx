@@ -17,6 +17,8 @@ import {
   MIN_OWNERSHIP_LENGTH,
   MIN_USAGE_LENGTH,
   PROJECT_TEXT_MAX,
+  effectIssues,
+  projectDescriptionFieldsSchema,
   projectRoles,
   roleLabels,
   teamSizeLabels,
@@ -43,27 +45,50 @@ export type ProjectFieldRefs = MutableRefObject<
   Partial<Record<ProjectField, HTMLInputElement | HTMLTextAreaElement | null>>
 >;
 
-const length = (value: string | undefined) => (value ?? "").trim().length;
+const messages: Record<ProjectField, string> = {
+  context: `Odpowiedz na pytanie 1: opisz, czego dotyczył projekt lub inicjatywa (co najmniej ${MIN_CONTEXT_LENGTH} znaków).`,
+  companySize: "Pytanie 1: wybierz wielkość firmy.",
+  duration: "Pytanie 1: wybierz, jak długo trwał projekt.",
+  teamSize: "Pytanie 1: wybierz, ile osób było w zespole.",
+  ownWork: `Odpowiedz na pytanie 2: co było Twoją własną pracą (co najmniej ${MIN_OWN_WORK_LENGTH} znaków).`,
+  role: "Pytanie 3: wybierz swoją rolę.",
+  ownership: `Odpowiedz na pytanie 3: co było Twoją decyzją, a co decyzją innych (co najmniej ${MIN_OWNERSHIP_LENGTH} znaków).`,
+  effectType: "Pytanie 4: wybierz rodzaj efektu.",
+  effect: "Odpowiedz na pytanie 4: wpisz wartość przed albo po.",
+  usage: `Odpowiedz na pytanie 4: kto tego używał i jak długo (co najmniej ${MIN_USAGE_LENGTH} znaki).`,
+};
+/** Maps a schema issue path to the form field that shows its message. */
+const fieldForPath: Record<string, ProjectField> = {
+  context: "context",
+  companySize: "companySize",
+  duration: "duration",
+  teamSize: "teamSize",
+  ownWork: "ownWork",
+  role: "role",
+  ownership: "ownership",
+  effectType: "effectType",
+  effectBefore: "effect",
+  effectAfter: "effect",
+  usage: "usage",
+};
 
-/** Errors in question order; an empty object means the Opis projektu is complete. */
+/**
+ * Errors in question order, derived from the shared Opis projektu schema; an empty object means
+ * the description is complete. Effect rules are checked as soon as an effect type is chosen.
+ */
 export function validateProjectDescription(value: ProjectDescriptionDraft): ProjectErrors {
+  const cleaned = cleanProjectDescription(value);
+  const found = new Set<ProjectField>();
+  const result = projectDescriptionFieldsSchema.safeParse(cleaned);
+  for (const issue of result.success ? [] : result.error.issues) {
+    const field = fieldForPath[String(issue.path[0])];
+    if (field) found.add(field);
+  }
+  if (cleaned.effectType)
+    for (const issue of effectIssues({ ...cleaned, effectType: cleaned.effectType }))
+      found.add(fieldForPath[issue.path]);
   const errors: ProjectErrors = {};
-  if (length(value.context) < MIN_CONTEXT_LENGTH)
-    errors.context = `Odpowiedz na pytanie 1: opisz, czego dotyczył projekt lub inicjatywa (co najmniej ${MIN_CONTEXT_LENGTH} znaków).`;
-  if (!value.companySize) errors.companySize = "Pytanie 1: wybierz wielkość firmy.";
-  if (!value.duration) errors.duration = "Pytanie 1: wybierz, jak długo trwał projekt.";
-  if (!value.teamSize) errors.teamSize = "Pytanie 1: wybierz, ile osób było w zespole.";
-  if (length(value.ownWork) < MIN_OWN_WORK_LENGTH)
-    errors.ownWork = `Odpowiedz na pytanie 2: co było Twoją własną pracą (co najmniej ${MIN_OWN_WORK_LENGTH} znaków).`;
-  if (!value.role) errors.role = "Pytanie 3: wybierz swoją rolę.";
-  if (length(value.ownership) < MIN_OWNERSHIP_LENGTH)
-    errors.ownership = `Odpowiedz na pytanie 3: co było Twoją decyzją, a co decyzją innych (co najmniej ${MIN_OWNERSHIP_LENGTH} znaków).`;
-  if (!value.effectType) errors.effectType = "Pytanie 4: wybierz rodzaj efektu.";
-  else if (value.effectType === "not_measured") {
-    if (length(value.usage) < MIN_USAGE_LENGTH)
-      errors.usage = `Odpowiedz na pytanie 4: kto tego używał i jak długo (co najmniej ${MIN_USAGE_LENGTH} znaki).`;
-  } else if (!length(value.effectBefore) && !length(value.effectAfter))
-    errors.effect = "Odpowiedz na pytanie 4: wpisz wartość przed albo po.";
+  for (const field of projectFields) if (found.has(field)) errors[field] = messages[field];
   return errors;
 }
 

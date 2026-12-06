@@ -133,6 +133,25 @@ describe("coherent browser scenario", () => {
     );
     expect(later.applications.at(-1)?.textEditedAt).toBe("2026-11-03T09:59:00.000Z");
   });
+  it("compares edit times as instants, not strings", () => {
+    const s = as(initialState(), "candidate-anna");
+    const sent = transition(
+      s,
+      {
+        type: "submit",
+        jobId: s.jobs[0].id,
+        notes: "",
+        generated: "",
+        answer: `${answer} Dopisek.`,
+        projectDescription: description,
+        textEditedAt: "2026-11-03T10:00:00Z",
+        consent: true,
+      },
+      "2026-11-03T10:00:00.500Z",
+      "same-second",
+    );
+    expect(sent.applications.at(-1)?.textEditedAt).toBe("2026-11-03T10:00:00Z");
+  });
   it("keeps applications sent before the four questions valid", () => {
     const legacy = initialState();
     expect(legacy.applications[0].projectDescription).toBeUndefined();

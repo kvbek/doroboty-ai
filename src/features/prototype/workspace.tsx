@@ -254,17 +254,20 @@ export function ApplyPage() {
   const notes = draft?.notes ?? "";
   const generated = draft?.generated ?? "";
   /** Szkic aplikacji saved before the four questions: its text is shown, never sent. */
-  const legacyAnswer = draft && !draft.projectDescription ? draft.answer.trim() : "";
+  const legacyAnswer =
+    draft && !draft.projectDescription && !draft.textEditedAt ? draft.answer.trim() : "";
   const [description, setDescription] = useState<ProjectDescriptionDraft>(
     draft?.projectDescription ?? {},
   );
   /** Candidate's own text; null while the Tekst aplikacji follows the answers. */
   const [edit, setEdit] = useState<TextEdit | null>(() =>
-    draft?.projectDescription && draft.textEditedAt
+    draft?.textEditedAt
       ? {
           text: draft.answer,
           at: draft.textEditedAt,
-          composedAtEdit: composeApplicationText(cleanProjectDescription(draft.projectDescription)),
+          composedAtEdit: composeApplicationText(
+            cleanProjectDescription(draft.projectDescription ?? {}),
+          ),
         }
       : null,
   );
@@ -404,7 +407,7 @@ export function ApplyPage() {
             beforeQuestions={
               <UseSavedDescriptionControl
                 saved={savedDescriptions}
-                formHasAnswers={!isProjectDescriptionEmpty(description)}
+                formHasAnswers={!isProjectDescriptionEmpty(description) || edited}
                 disabled={submitted}
                 onUse={(item) => {
                   setDescription(structuredClone(item.description));
@@ -487,7 +490,10 @@ export function ApplyPage() {
                       notes,
                       generated,
                       answer: edited ? answer : composed || legacyAnswer,
-                      projectDescription: cleaned,
+                      // An untouched form keeps a pre-four-questions draft recognisable as legacy.
+                      projectDescription: isProjectDescriptionEmpty(description)
+                        ? undefined
+                        : cleaned,
                       textEditedAt,
                     })
                   )

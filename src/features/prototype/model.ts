@@ -342,7 +342,7 @@ export function transition(
     const description = projectDescriptionSchema.safeParse(action.projectDescription);
     if (!description.success) return fail("Odpowiedz na wszystkie 4 pytania.");
     const edited = action.answer.trim() !== composeApplicationText(description.data);
-    if (edited && (!action.textEditedAt || action.textEditedAt > now))
+    if (edited && (!action.textEditedAt || Date.parse(action.textEditedAt) > Date.parse(now)))
       fail("Brakuje daty edycji tekstu aplikacji.");
     if (!edited && action.textEditedAt)
       fail("Tekst aplikacji nie był edytowany, więc nie może mieć daty edycji.");

@@ -628,6 +628,72 @@ test("profile previews and deletes Zapisane opisy projektów with focus and an e
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
 
+test("review fixes: legacy notice, typed text, per-offer state and live count", async ({
+  page,
+}) => {
+  const legacy = initialState();
+  legacy.activePersonId = "candidate-anna";
+  legacy.savedDescriptions = [
+    {
+      id: "saved-a",
+      candidateId: "candidate-anna",
+      savedAt: "2026-11-10T10:00:00.000Z",
+      description: project,
+    },
+  ];
+  legacy.drafts.push({
+    candidateId: "candidate-anna",
+    jobId: legacy.jobs[0].id,
+    notes: "",
+    generated: "",
+    answer: "Odpowiedź zapisana przed czterema pytaniami.",
+  });
+  await page.goto("/");
+  await page.evaluate(({ key, raw }) => localStorage.setItem(key, raw), {
+    key: STORAGE_KEY,
+    raw: JSON.stringify(legacy),
+  });
+  await page.reload();
+  await page.goto(`/#/aplikuj/${legacy.jobs[0].slug}`);
+  const notice = page.getByText("Ten szkic powstał przed wprowadzeniem 4 pytań.", {
+    exact: false,
+  });
+  await expect(notice).toBeVisible();
+  await page.getByRole("button", { name: "Zapisz szkic", exact: true }).click();
+  await page.reload();
+  await expect(notice).toBeVisible();
+  await expect(page.locator("main form")).toContainText(
+    "Odpowiedź zapisana przed czterema pytaniami.",
+  );
+  const text = page.getByRole("textbox", { name: "Tekst aplikacji", exact: true });
+  const count = page.locator("#application-text-count");
+  await expect(count).toHaveText("Minimum 20 znaków. Obecnie: 0.");
+  await text.fill("Mój własny akapit o projekcie.");
+  await expect(count).toHaveText("Minimum 20 znaków. Obecnie: 30.");
+  await expect(text).toHaveAttribute("aria-describedby", /application-text-count/);
+  await page.getByRole("button", { name: "Użyj zapisanego opisu", exact: true }).click();
+  await page
+    .getByRole("dialog", { name: "Użyj zapisanego opisu" })
+    .getByRole("button", { name: /^Użyj: Sklep internetowy/ })
+    .click();
+  const confirm = page.getByRole("alertdialog", { name: "Zastąpić obecne odpowiedzi?" });
+  await expect(confirm).toBeVisible();
+  await confirm.getByRole("button", { name: "Anuluj", exact: true }).click();
+  await expect(text).toHaveValue("Mój własny akapit o projekcie.");
+  const context = page.getByRole("textbox", {
+    name: "Czego dotyczył projekt lub inicjatywa?",
+    exact: true,
+  });
+  await context.fill("Odpowiedź tylko dla pierwszej oferty");
+  await page.evaluate((slug) => {
+    location.hash = `#/aplikuj/${slug}`;
+  }, legacy.jobs[1].slug);
+  await expect(page.getByRole("complementary", { name: legacy.jobs[1].title })).toBeVisible();
+  await expect(context).toHaveValue("");
+  await expect(text).toHaveValue("");
+  await expect(notice).toHaveCount(0);
+});
+
 test("vague own-work answers get a polite hint that never blocks sending", async ({ page }) => {
   await choose(page, "Anna Kowalska");
   await page.goto("/#/aplikuj/ai-product-manager");
