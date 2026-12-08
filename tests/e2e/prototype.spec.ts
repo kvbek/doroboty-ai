@@ -332,7 +332,7 @@ test("mobile navigation, light-only appearance and keyboard person selection", a
   await page.reload();
   await expect(page.getByRole("combobox", { name: "Motyw" })).toHaveCount(0);
   await expect(page.locator("html")).not.toHaveClass(/dark/);
-  await expect(page.locator("body")).toHaveCSS("background-color", "rgb(244, 244, 240)");
+  await expect(page.locator("body")).toHaveCSS("background-color", "rgb(222, 210, 186)");
   await page.screenshot({ path: "artifacts/settings-mobile-light.png", fullPage: true });
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
@@ -884,14 +884,14 @@ test("legacy dark preference keeps scenario data and renders the light interface
     "Zachowaj mój profil",
   );
   await expect(page.locator("html")).not.toHaveClass(/dark/);
-  await expect(page.locator("body")).toHaveCSS("background-color", "rgb(244, 244, 240)");
+  await expect(page.locator("body")).toHaveCSS("background-color", "rgb(222, 210, 186)");
   await page.getByRole("button", { name: "Zapisz profil", exact: true }).click();
   expect(
     await page.evaluate((key) => JSON.parse(localStorage.getItem(key)!).theme, STORAGE_KEY),
   ).toBeUndefined();
 });
 
-test("Poster People offer keeps desktop conditions/actions and places them before mobile reading", async ({
+test("offer keeps desktop conditions/actions and places them before mobile reading", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1440, height: 1000 });
@@ -924,6 +924,8 @@ test("Poster People offer keeps desktop conditions/actions and places them befor
   expect((await facts.boundingBox())!.y).toBeLessThan((await description.boundingBox())!.y);
   await page.screenshot({ path: "artifacts/original-job-layout-mobile.png", fullPage: true });
   await page.setViewportSize({ width: 1440, height: 1000 });
+  // Secondary destinations live in the person menu (▾) next to the menubar keys.
+  await nav.getByRole("button", { name: "Anna Kowalska, otwórz menu", exact: true }).click();
   await nav.getByRole("link", { name: "Dla firm", exact: true }).click();
   await expect(
     page.getByRole("heading", { name: "Karolina Wiśniewska", exact: true }),
@@ -1002,34 +1004,21 @@ test("desktop reset synchronizes search, category and facets with the URL", asyn
   );
 });
 
-test("canonical marketplace typography and search geometry match Poster People breakpoints", async ({
+test("marketplace typography keeps fixed K1 roles and the search form fills its window", async ({
   page,
 }) => {
-  for (const [width, title, card] of [
-    [1280, "72px", "28px"],
-    [1100, "58px", "26px"],
-    [850, "52px", "28px"],
-    [390, "43px", "26px"],
-  ] as const) {
+  // K1 never shrinks type to fit: long Polish titles wrap at every width.
+  for (const width of [1280, 1100, 850, 390]) {
     await page.setViewportSize({ width, height: 900 });
     await page.goto("/#/oferty");
-    await expect(page.locator(".pp-intro-copy h1")).toHaveCSS("font-size", title);
-    await expect(page.locator(".pp-job-title").first()).toHaveCSS("font-size", card);
+    await expect(page.locator(".pp-intro-copy h1")).toHaveCSS("font-size", "28px");
+    await expect(page.locator(".pp-job-title").first()).toHaveCSS("font-size", "17px");
     await expect(page.getByRole("textbox", { name: "Szukaj ofert", exact: true })).toBeVisible();
-    if (width === 1280) {
-      expect((await page.locator(".pp-search-form").boundingBox())!.width).toBe(1200);
-      await expect(page.locator(".pp-salary-tag").first()).toHaveCSS("font-size", "15px");
-    }
-  }
-  for (const [width, title, salary] of [
-    [1280, "64px", "24px"],
-    [850, "46px", "20px"],
-    [390, "47px", "25px"],
-  ] as const) {
-    await page.setViewportSize({ width, height: 900 });
+    await expect(page.locator(".pp-salary-tag").first()).toHaveCSS("font-size", "14px");
+    expect((await page.locator(".pp-search-form").boundingBox())!.width).toBe(width - 30);
     await page.goto("/#/oferty/ai-product-manager");
-    await expect(page.locator(".pp-offer-hero h1")).toHaveCSS("font-size", title);
-    await expect(page.locator(".pp-offer-pay .pp-salary-tag")).toHaveCSS("font-size", salary);
+    await expect(page.locator(".pp-offer-hero h1")).toHaveCSS("font-size", "28px");
+    await expect(page.locator(".pp-offer-pay .pp-salary-tag")).toHaveCSS("font-size", "20px");
   }
 });
 
@@ -1049,7 +1038,11 @@ test("offer section links survive copied URLs and restore section focus through 
   await copied.goto(destination);
   await expect(copied.locator(".pp-offer-hero h1")).toHaveText("AI Product Manager");
   await expect(copied.locator("#employer")).toBeFocused();
-  expect((await copied.locator("#employer").boundingBox())!.y).toBeLessThan(50);
+  // The K1 menubar stays sticky, so the section lands just below it instead of at y = 0.
+  const menubar = (await copied.locator(".k1-menubar").boundingBox())!;
+  const section = (await copied.locator("#employer").boundingBox())!.y;
+  expect(section).toBeGreaterThanOrEqual(menubar.y + menubar.height - 1);
+  expect(section).toBeLessThan(menubar.y + menubar.height + 30);
   await copied.close();
   await page.getByRole("link", { name: "O roli", exact: true }).click();
   await expect(page.locator("#role")).toBeFocused();
@@ -1074,39 +1067,33 @@ for (const width of [1280, 390])
     await expect(page.getByRole("textbox", { name: "Szukaj ofert", exact: true })).toHaveValue("");
   });
 
-test("homepage surfaces and marketplace action type roles match the shared reference", async ({
-  page,
-}) => {
+test("homepage panels and marketplace keys use the K1 surface and key roles", async ({ page }) => {
   await page.goto("/#/");
   const cards = page.locator("main article.prototype-panel");
   await expect(cards).toHaveCount(3);
   for (const card of await cards.all()) {
-    await expect(card).toHaveCSS("border-radius", "24px");
-    await expect(card).toHaveCSS("box-shadow", /rgb\(24, 24, 24\).*1px inset/);
+    await expect(card).toHaveCSS("border-radius", "4px");
+    await expect(card).toHaveCSS("border-top-color", "rgb(0, 0, 0)");
+    await expect(card).toHaveCSS("background-color", "rgb(255, 253, 248)");
   }
-  for (const [width, searchSize, offerSize, payLine] of [
-    [1280, "14px", "14px", "34.8px"],
-    [1100, "14px", "13px", "31.9px"],
-    [850, "12px", "12px", "29px"],
-    [700, "12px", "14px", "36.25px"],
-    [600, "12px", "14px", "33.75px"],
-    [390, "12px", "14px", "33.75px"],
-  ] as const) {
+  for (const width of [1280, 850, 390]) {
     await page.setViewportSize({ width, height: 900 });
     await page.goto("/#/oferty");
+    // Keys: mono uppercase label, 1 px contour with a thicker 4 px bottom edge, no drop shadow.
     const search = page.getByRole("button", { name: "Szukaj", exact: true });
-    await expect(search).toHaveCSS("font-size", searchSize);
-    await expect(search).toHaveCSS("font-weight", "600");
-    await expect(search).toHaveCSS("letter-spacing", "normal");
-    await expect(search).toHaveCSS("line-height", `${parseInt(searchSize) * 1.5}px`);
+    await expect(search).toHaveCSS("font-size", "13px");
+    await expect(search).toHaveCSS("font-weight", "700");
+    await expect(search).toHaveCSS("text-transform", "uppercase");
+    await expect(search).toHaveCSS("line-height", "20px");
     await expect(search).toHaveCSS("border-top-width", "1px");
+    await expect(search).toHaveCSS("border-bottom-width", "4px");
     await expect(search).toHaveCSS("box-shadow", "none");
     await page.goto("/#/oferty/ai-product-manager");
     const action = page.locator(".pp-offer-actions a").first();
-    await expect(action).toHaveCSS("font-size", offerSize);
-    await expect(action).toHaveCSS("font-weight", "600");
-    await expect(action).toHaveCSS("line-height", `${parseInt(offerSize) * 1.5}px`);
-    await expect(page.locator(".pp-offer-pay .pp-salary-tag")).toHaveCSS("line-height", payLine);
+    await expect(action).toHaveCSS("font-size", "13px");
+    await expect(action).toHaveCSS("font-weight", "700");
+    await expect(action).toHaveCSS("line-height", "20px");
+    await expect(page.locator(".pp-offer-pay .pp-salary-tag")).toHaveCSS("line-height", "27px");
   }
 });
 

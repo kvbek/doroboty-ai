@@ -7,3 +7,9 @@ artifacts
 
 # Preserve the versioned reference byte-for-byte; checked by its own scripts.
 docs/design-system/agent-kit/
+
+# K1 reference (project skill) and visual-direction research evidence: kept as authored.
+.claude/skills/design-system-retro-desk/
+docs/tasks/design-system-retro-desk/
+docs/tasks/k1-home/
+docs/tasks/visual-direction-research/

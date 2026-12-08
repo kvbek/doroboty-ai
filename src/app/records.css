@@ -1,50 +1,48 @@
-/* Host reading-sheet and timeline recipes; the v1 reference kit stays immutable. */
+/* K1 record (A7): main window with tabs and read-only human text, side window with history. */
 .record-sheet {
   min-width: 0;
-  padding: 24px 28px;
-  border: 1px solid var(--gui-text);
-  border-radius: 24px;
-  background: white;
+  margin: 6px;
+  padding: 14px 16px;
+  background: var(--k1-panel);
+  border: 1px solid var(--k1-line);
+  border-radius: 4px;
 }
 .record-tabs {
   display: flex;
-  gap: 16px;
-  border-bottom: 1px solid #d8d5d1;
-  margin-bottom: 22px;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 14px;
 }
 .record-tabs .record-tab {
-  position: relative;
-  min-height: 46px;
-  padding: 8px 14px 14px;
-  border-radius: 0;
-  font-size: 14px;
-  line-height: 1.5;
-  letter-spacing: normal;
-  color: var(--gui-text-muted);
+  min-height: 30px;
+  padding: 3px 10px;
+  border: 1px solid var(--k1-line);
+  border-radius: 2px;
+  background: var(--k1-tab-off);
+  color: var(--k1-ink);
+  font: 400 12px/1.3 var(--k1-mono);
+  letter-spacing: 0;
+  text-transform: none;
+  --control-hover-bg: var(--k1-hover);
 }
-.record-tab[data-active] {
-  color: var(--gui-text);
+.record-tabs .record-tab:active {
+  transform: none;
 }
-.record-tab[data-active]::after {
-  position: absolute;
-  right: 0;
-  bottom: -1px;
-  left: 0;
-  height: 3px;
-  background: var(--gui-text);
-  content: "";
+.record-tabs .record-tab[data-active] {
+  background: var(--k1-ink);
+  color: var(--k1-window);
+  --control-hover-bg: #000;
+  --control-hover-text: var(--k1-window);
 }
 .record-reading {
-  padding: 30px 0;
+  padding: 4px 0 10px;
 }
 .record-sheet h2 {
-  font-size: 34px;
-  line-height: 1.15;
-  letter-spacing: -0.8px;
-  margin-bottom: 18px;
+  margin-bottom: 10px;
+  font-size: 21px;
 }
 .record-reading h3 {
-  margin-bottom: 18px;
+  margin-bottom: 10px;
 }
 .record-reading p,
 .process-timeline-content {
@@ -52,78 +50,92 @@
   overflow-wrap: anywhere;
 }
 .record-reading p {
-  font-size: 16px;
-  line-height: 1.75;
+  font-size: 15px;
+  line-height: 1.7;
 }
 .record-reading .record-caption {
+  margin-bottom: 10px;
   font-size: 13px;
-  margin-bottom: 12px;
 }
+/* Read-only text written by another person: dashed contour, cream, typewriter. */
 .project-view {
   display: grid;
-  gap: 20px;
+  gap: 14px;
 }
 .project-view > div {
   display: grid;
-  gap: 6px;
+  gap: 4px;
   min-width: 0;
 }
 .project-view dt {
-  font-size: 13px;
-  font-weight: 600;
-  line-height: 1.5;
+  font: 700 11px/1.5 var(--k1-mono);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--k1-muted);
 }
 .project-view dd {
   display: grid;
   gap: 4px;
   min-width: 0;
   margin: 0;
+  padding: 8px 12px;
+  background: var(--k1-window);
+  border: 1px dashed var(--k1-ink);
+  border-radius: 2px;
+  font: 14px/1.75 var(--k1-mono);
+}
+.record-reading .project-view dd p {
+  font: inherit;
 }
 .record-reading .project-view-meta,
 .project-view-meta {
-  color: var(--gui-text-muted);
+  font-family: var(--k1-sans);
   font-size: 13px;
   line-height: 1.6;
+  color: var(--k1-muted);
 }
 .record-section {
-  padding: 24px 0;
-  border-top: 1px solid #d8d5d1;
+  padding: 14px 0;
+  border-top: 1px solid var(--k1-rule);
 }
 .record-section :is(h2, h3) {
-  margin-bottom: 8px;
+  margin-bottom: 6px;
 }
 .record-section textarea {
-  margin-top: 16px;
+  margin-top: 10px;
   min-height: 116px;
 }
 .record-footer {
-  padding-top: 20px;
-  border-top: 1px solid #d8d5d1;
+  padding-top: 14px;
+  border-top: 1px solid var(--k1-rule);
 }
 .record-caption {
-  color: var(--gui-text-muted);
   font-size: 13px;
   line-height: 1.6;
+  color: var(--k1-muted);
 }
 .record-actions {
   display: flex;
   flex-wrap: wrap;
-  gap: 12px;
-  margin-top: 14px;
+  gap: 10px;
+  margin-top: 12px;
 }
 .record-actions [data-slot="button"] {
   max-width: 100%;
-  white-space: normal;
-  font-size: 14px;
-  line-height: 1.5;
-  letter-spacing: normal;
+}
+.record-withdrawal > p:first-child:not(.record-caption) {
+  font-weight: 600;
 }
 .cv-file-row {
   display: flex;
-  align-items: center;
   flex-wrap: wrap;
-  gap: 14px;
+  align-items: center;
+  gap: 12px;
   min-width: 0;
+  padding: 8px 10px;
+  border: 1px dashed var(--k1-muted);
+  border-radius: 4px;
+  font-family: var(--k1-mono);
 }
 .cv-file-row > svg {
   flex-shrink: 0;
@@ -134,227 +146,18 @@
 }
 .cv-file-description strong {
   display: block;
+  font-size: 13px;
   overflow-wrap: anywhere;
-  font-size: 14px;
 }
 .cv-file-description span {
   display: block;
-  margin-top: 3px;
   font-size: 12px;
-  color: var(--gui-text-muted);
+  color: var(--k1-muted);
 }
 .cv-file-row > .flex {
-  gap: 6px;
-}
-.cv-file-row a {
-  font-size: 12px;
-}
-.process-timeline {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.process-timeline li {
-  position: relative;
-  padding: 0 0 26px 26px;
+  flex: 0 1 auto;
   min-width: 0;
 }
-.process-timeline li::before {
-  position: absolute;
-  top: 7px;
-  left: 0;
-  width: 9px;
-  height: 9px;
-  border: 1px solid var(--gui-text);
-  border-radius: 50%;
-  background: var(--gui-text);
-  content: "";
-}
-.process-timeline li::after {
-  position: absolute;
-  top: 16px;
-  bottom: -7px;
-  left: 4px;
-  width: 1px;
-  background: #d8d5d1;
-  content: "";
-}
-.process-timeline li:last-child::after {
-  display: none;
-}
-.process-timeline strong {
-  display: block;
-  font-size: 14px;
-  line-height: 1.5;
-}
-.process-timeline time {
-  display: block;
-  margin-top: 4px;
-  font-size: 12px;
-  color: var(--gui-text-muted);
-}
-.process-timeline-content {
-  font-size: 13px;
-  line-height: 1.6;
-  margin-top: 10px;
-}
-
-/* Page geometry is separate from the reusable recipes above. */
-.recruiting-record {
-  min-width: 0;
-}
-.record-breadcrumb {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 12px;
-  font-size: 13px;
-  margin-bottom: 24px;
-}
-.recruiting-header h1 {
-  font-size: 64px;
-  line-height: 1.04;
-  letter-spacing: -2px;
-  overflow-wrap: anywhere;
-}
-.record-meta {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 12px 18px;
-  margin-top: 16px;
-  font-size: 14px;
-  line-height: 1.6;
-}
-.record-meta > span {
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
-.record-meta > span:last-child {
-  font-size: 12px;
-  color: var(--gui-text-muted);
-}
-.record-stage {
-  padding: 3px 12px;
-  border-radius: 18px;
-  background: #ffe0f7;
-}
-.record-stage:focus {
-  outline: 2px solid var(--gui-focus);
-  outline-offset: 3px;
-}
-.recruiting-layout {
-  display: grid;
-  grid-template-columns: minmax(190px, 0.3fr) minmax(0, 1fr);
-  grid-template-areas: "margin sheet";
-  align-items: start;
-  gap: 32px;
-  margin-top: 40px;
-}
-.recruiting-layout > .record-sheet {
-  grid-area: sheet;
-}
-.recruiting-margin {
-  grid-area: margin;
-  min-width: 0;
-  overflow-wrap: anywhere;
-  padding-top: 12px;
-}
-.recruiting-margin h2 {
-  font-size: 28px;
-  line-height: 1.15;
-  letter-spacing: -0.6px;
-  margin-bottom: 26px;
-}
-.record-summary {
-  margin-top: 22px;
-}
-.record-summary > p:last-child {
-  font-size: 14px;
-  line-height: 1.65;
-  white-space: pre-wrap;
-}
-@media (max-width: 1100px) {
-  .recruiting-layout {
-    gap: 24px;
-    grid-template-columns: 180px minmax(0, 1fr);
-  }
-  .record-sheet {
-    padding: 20px;
-  }
-  .recruiting-header h1 {
-    font-size: 54px;
-  }
-  .record-sheet h2 {
-    font-size: 30px;
-  }
-}
-@media (max-width: 950px) {
-  .recruiting-layout {
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-areas: "sheet" "margin";
-    gap: 32px;
-  }
-  .recruiting-margin {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 24px;
-  }
-  .record-summary {
-    margin-top: 0;
-  }
-}
-@media (max-width: 600px) {
-  .record-breadcrumb {
-    margin-bottom: 20px;
-    font-size: 12px;
-  }
-  .recruiting-header h1 {
-    font-size: 47px;
-    line-height: 1.06;
-    letter-spacing: -1.5px;
-  }
-  .record-meta {
-    gap: 10px;
-    font-size: 13px;
-  }
-  .record-meta > span:first-child,
-  .record-meta > span:last-child {
-    flex-basis: 100%;
-  }
-  .recruiting-layout {
-    margin-top: 28px;
-  }
-  .record-sheet {
-    padding: 16px;
-  }
-  .record-sheet h2 {
-    font-size: 28px;
-  }
-  .record-reading {
-    padding: 24px 0;
-  }
-  .record-reading p {
-    font-size: 14px;
-    line-height: 1.75;
-  }
-  .record-actions {
-    flex-direction: column;
-  }
-  .recruiting-margin {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .cv-file-row {
-    gap: 12px;
-  }
-  .cv-file-description {
-    flex-basis: 160px;
-  }
-  .cv-file-row > .flex {
-    flex-basis: 100%;
-  }
-}
-
 .cv-attachment {
   min-width: 0;
 }
@@ -362,14 +165,151 @@
   display: block;
   width: 100%;
   height: clamp(420px, 72vh, 800px);
-  margin-top: 22px;
-  border: 1px solid var(--gui-edge);
-  border-radius: 10px;
-  background: var(--gui-canvas);
+  margin-top: 14px;
+  border: 1px solid var(--k1-line);
+  border-radius: 2px;
+  background: var(--k1-window);
 }
 .record-reading .project-view-missing,
 .project-view-missing {
-  color: var(--gui-text-muted);
   font-size: 14px;
-  font-style: italic;
+  color: var(--k1-muted);
+}
+
+/* timeline: filled dot = done, hollow = current/undecided */
+.process-timeline {
+  margin: 6px 0 0;
+  padding: 0 0 0 16px;
+  list-style: none;
+  border-left: 1px solid var(--k1-ink);
+}
+.process-timeline li {
+  position: relative;
+  display: grid;
+  gap: 2px;
+  margin: 0 0 14px;
+}
+.process-timeline li:last-child {
+  margin-bottom: 0;
+}
+.process-timeline li::before {
+  position: absolute;
+  top: 5px;
+  left: -21px;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--k1-ink);
+  content: "";
+}
+.process-timeline li[aria-current="step"]::before {
+  background: var(--k1-select);
+  border: 1px solid var(--k1-ink);
+}
+.process-timeline strong {
+  font-size: 14px;
+}
+.process-timeline time {
+  justify-self: start;
+  padding: 0 5px;
+  color: var(--k1-stamp);
+  border: 1.5px solid currentColor;
+  border-radius: 5px;
+  font: 700 11px/1.4 var(--k1-mono);
+  letter-spacing: 0.04em;
+}
+.process-timeline-content {
+  margin-top: 4px;
+  padding: 6px 8px;
+  background: var(--k1-panel);
+  border: 1px solid var(--k1-line);
+  border-radius: 2px;
+  font: 13px/1.6 var(--k1-mono);
+}
+
+.recruiting-record {
+  min-width: 0;
+}
+.record-breadcrumb {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  margin: 14px 0 0;
+  font-size: 13px;
+  color: var(--k1-muted);
+}
+.record-breadcrumb [aria-current="page"] {
+  color: var(--k1-ink);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.recruiting-header {
+  margin: 6px;
+  padding: 14px 16px 12px;
+  background: var(--k1-panel);
+  border: 1px solid var(--k1-line);
+  border-radius: 4px;
+}
+.recruiting-header h1 {
+  margin: 0 0 8px;
+  font-size: 28px;
+}
+.record-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  font-size: 14px;
+  color: var(--k1-muted);
+}
+.record-stage {
+  display: inline-block;
+  padding: 0 9px;
+  background: var(--k1-panel);
+  border: 1px solid var(--k1-ink);
+  border-radius: 999px;
+  color: var(--k1-ink);
+  font-size: 12px;
+  line-height: 20px;
+}
+.record-stage:focus {
+  outline: 2px dashed var(--k1-ink);
+  outline-offset: 2px;
+}
+.recruiting-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0 16px;
+  align-items: start;
+}
+@media (min-width: 951px) {
+  .recruiting-layout {
+    grid-template-columns: minmax(0, 1fr) minmax(260px, 0.4fr);
+  }
+  .recruiting-margin {
+    position: sticky;
+    top: 74px;
+  }
+}
+.recruiting-margin h2 {
+  margin-bottom: 8px;
+  font-size: 17px;
+}
+.record-summary {
+  margin-top: 16px;
+  padding-top: 12px;
+  border-top: 1px solid var(--k1-rule);
+}
+.record-summary > p:last-child {
+  font-size: 14px;
+  line-height: 1.6;
+}
+@media (max-width: 600px) {
+  .record-actions {
+    flex-direction: column;
+  }
+  .record-actions [data-slot="button"] {
+    width: 100%;
+  }
 }

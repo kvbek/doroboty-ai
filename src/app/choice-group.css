@@ -1,4 +1,4 @@
-/* Host recipe: single-choice group. Outlined options with the Poster People ink selected state. */
+/* K1 single-choice group: chips are keys; the selected chip is mustard with an outer ring. */
 .choice-group {
   min-width: 0;
   margin: 0;
@@ -7,15 +7,15 @@
 }
 .choice-group legend {
   padding: 0;
-  margin-bottom: 9px;
-  font-size: 14px;
-  font-weight: 600;
-  line-height: 1.6;
+  margin-bottom: 6px;
+  font: 700 11px/1.5 var(--k1-mono);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
 }
 .choice-options {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: 6px;
 }
 .choice-options-stacked {
   flex-direction: column;
@@ -39,37 +39,53 @@
   margin: 0;
   opacity: 0;
   cursor: pointer;
+  z-index: 1;
 }
 .choice-option span {
   display: inline-flex;
   align-items: center;
-  min-height: 44px;
-  padding: 10px 14px;
-  border: 1px solid var(--pp-ink);
-  border-radius: var(--pp-radius-small);
-  background: var(--pp-surface);
-  color: var(--pp-ink);
-  font-size: 14px;
-  line-height: 1.4;
+  min-height: 36px;
+  padding: 6px 10px 4px;
+  border: 1px solid var(--k1-ink);
+  border-bottom-width: 2px;
+  border-radius: 5px;
+  background: var(--k1-panel);
+  color: var(--k1-ink);
+  font: 13px/1.4 var(--k1-mono);
   overflow-wrap: anywhere;
 }
 .choice-option input:not(:checked, :disabled):hover + span {
-  background: var(--pp-fact);
+  background: var(--k1-hover);
 }
 .choice-option input:checked + span {
-  background: var(--pp-ink);
-  color: #fff;
+  background: var(--k1-select);
+  border-color: var(--k1-line);
+  box-shadow: 0 0 0 1px var(--k1-line);
+}
+.choice-option input:checked + span::before {
+  content: "✓";
+  content: "✓" / "";
+  margin-right: 6px;
+  font-weight: 700;
 }
 .choice-option input:focus-visible + span {
-  outline: 3px solid var(--gui-focus);
-  outline-offset: 4px;
+  outline: 2px dashed var(--k1-ink);
+  outline-offset: 2px;
+}
+.choice-option input:active:not(:disabled) + span {
+  /* Pressed: the thick bottom edge collapses; padding compensates so the chip keeps its size. */
+  border-bottom-width: 1px;
+  padding-bottom: 5px;
 }
 .choice-option input:disabled {
   cursor: not-allowed;
 }
 .choice-option input:disabled + span {
-  opacity: 0.55;
+  background: var(--k1-window);
+  border-color: var(--k1-muted);
+  border-bottom-width: 1px;
+  color: var(--k1-muted);
 }
 .choice-group .error-message {
-  margin-top: 10px;
+  margin-top: 8px;
 }

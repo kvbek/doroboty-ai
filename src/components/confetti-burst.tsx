@@ -9,8 +9,7 @@ const particles = Array.from({ length: 30 }, (_, index) => {
   return {
     x: Math.cos(direction) * distance,
     y: -65 - Math.sin(direction) * distance,
-    rotation: (index % 2 ? -1 : 1) * (180 + ((index * 47) % 360)),
-    color: ["var(--gui-color-1)", "var(--gui-color-3)", "var(--gui-text)"][index % 3],
+    color: ["var(--k1-select)", "var(--gui-match-green)", "var(--k1-ink)"][index % 3],
   };
 });
 
@@ -30,7 +29,6 @@ export function ConfettiBurst({ origin }: { origin: ConfettiOrigin | null }) {
               "--confetti-peak-x": `${particle.x * 0.65}px`,
               "--confetti-y": `${particle.y}px`,
               "--confetti-fall-y": `${particle.y + 150}px`,
-              "--confetti-rotation": `${particle.rotation}deg`,
             } as CSSProperties
           }
         />

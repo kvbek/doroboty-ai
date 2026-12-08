@@ -2,33 +2,37 @@ import { Button as ButtonPrimitive } from "@base-ui/react/button";
 import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "@/lib/utils";
 
+/**
+ * K1 keys: contour plus a thicker bottom edge, mono uppercase labels, dashed focus.
+ * `default` is the black primary key (one per window); `outline`/`secondary` are light keys;
+ * `ghost` is a quiet key for icon toggles; `destructive` keeps the light face with error ink.
+ */
 const buttonVariants = cva(
-  "group/button inline-flex shrink-0 items-center justify-center rounded-[var(--gui-radius-s)] border-0 font-semibold whitespace-nowrap outline-none select-none transition-[transform,background-color,color,opacity] [transition-duration:var(--gui-motion-small)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--gui-focus)] active:not-aria-[haspopup]:translate-y-[var(--gui-press-offset)] disabled:pointer-events-none disabled:bg-[var(--gui-control-disabled)] disabled:text-[var(--gui-neutral-6)] disabled:opacity-100 aria-invalid:outline-2 aria-invalid:outline-[var(--gui-error)] [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
+  "group/button inline-flex shrink-0 items-center justify-center rounded-[8px] border border-b-4 border-[var(--k1-ink)] text-center font-mono font-bold tracking-[0.06em] uppercase outline-none select-none [text-wrap:balance] transition-[transform,background-color,color,border-width] duration-75 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-dashed focus-visible:outline-[var(--k1-ink)] active:not-aria-[haspopup]:translate-y-[3px] active:not-aria-[haspopup]:border-b disabled:pointer-events-none disabled:border-b disabled:border-[var(--k1-muted)] disabled:bg-[var(--k1-window)] disabled:text-[var(--k1-muted)] disabled:opacity-100 aria-invalid:outline-2 aria-invalid:outline-[var(--k1-error)] aria-pressed:bg-[var(--k1-select)] aria-pressed:[--control-hover-bg:var(--k1-select)] [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
   {
     variants: {
       variant: {
         default:
-          "bg-[var(--gui-color-1)] text-[var(--gui-text)] [--control-hover-bg:#ffacef] shadow-[var(--gui-edge-shadow)]",
+          "border-[var(--k1-line)] bg-[var(--k1-key)] text-[var(--k1-key-ink)] [--control-hover-bg:#000] [--control-hover-text:var(--k1-key-ink)]",
         outline:
-          "bg-white shadow-[var(--gui-edge-shadow)] text-[var(--gui-text)] [--control-hover-bg:var(--gui-color-1-transparent)] aria-expanded:bg-[var(--gui-neutral-3-transparent)]",
+          "bg-[var(--k1-panel)] text-[var(--k1-ink)] [--control-hover-bg:var(--k1-hover)] aria-expanded:bg-[var(--k1-select)]",
         secondary:
-          "bg-[var(--gui-surface-muted)] text-[var(--gui-text)] [--control-hover-bg:var(--gui-neutral-4)] aria-expanded:bg-[var(--gui-neutral-4-transparent)]",
+          "bg-[var(--k1-window)] text-[var(--k1-ink)] [--control-hover-bg:var(--k1-hover)] aria-expanded:bg-[var(--k1-select)]",
         ghost:
-          "bg-transparent text-[var(--gui-text)] [--control-hover-bg:var(--gui-color-1-transparent)]",
+          "border-transparent bg-transparent text-[var(--k1-ink)] [--control-hover-bg:var(--k1-hover)] hover:border-[var(--k1-ink)] active:not-aria-[haspopup]:translate-y-0",
         destructive:
-          "bg-[var(--gui-error)] [--control-hover-bg:color-mix(in_srgb,var(--gui-error)_85%,var(--gui-text))] text-[var(--gui-neutral-10)] focus-visible:outline-[var(--gui-focus)]",
-        link: "bg-transparent px-0 text-[var(--gui-link)] underline-offset-4 hover:underline [--control-hover-bg:var(--gui-color-1-transparent)]",
+          "bg-[var(--k1-panel)] text-[var(--k1-error)] [--control-hover-bg:var(--k1-hover)] [--control-hover-text:var(--k1-error)]",
+        link: "border-0 bg-transparent px-0 font-sans font-semibold tracking-normal normal-case text-[var(--k1-ink)] underline underline-offset-4 [--control-hover-bg:transparent] active:not-aria-[haspopup]:translate-y-0",
       },
       size: {
-        default:
-          "min-h-12 gap-[var(--gui-space-xs)] px-[var(--gui-space-l)] py-[var(--gui-space-s)] text-[length:var(--gui-text-s)] leading-[var(--gui-leading-s)] tracking-[var(--gui-tracking-l)]",
-        xs: "min-h-8 gap-[var(--gui-space-xxs)] rounded-[var(--gui-radius-xs)] px-[var(--gui-space-xs)] py-[var(--gui-space-xxs)] text-[length:var(--gui-text-xs)] leading-[var(--gui-leading-xs)] tracking-[var(--gui-tracking-l)] [&_svg:not([class*='size-'])]:size-3",
-        sm: "min-h-10 gap-[var(--gui-space-xxs)] px-[var(--gui-space-s)] py-[var(--gui-space-xs)] text-[length:var(--gui-text-xs)] leading-[var(--gui-leading-xs)] tracking-[var(--gui-tracking-l)] [&_svg:not([class*='size-'])]:size-3.5",
-        lg: "min-h-14 gap-[var(--gui-space-xs)] px-[var(--gui-space-xl)] py-[var(--gui-space-s)] text-[length:var(--gui-text-m)] leading-[var(--gui-leading-m)]",
-        icon: "size-12 p-0",
-        "icon-xs": "size-8 rounded-[var(--gui-radius-xs)] p-0 [&_svg:not([class*='size-'])]:size-3",
-        "icon-sm": "size-10 p-0 [&_svg:not([class*='size-'])]:size-3.5",
-        "icon-lg": "size-14 p-0",
+        default: "min-h-10 gap-2 px-4 pt-[7px] pb-[5px] text-[13px] leading-5",
+        xs: "min-h-7 gap-1 rounded-[6px] border-b-[3px] px-2.5 pt-1 pb-0.5 text-[11px] leading-4 [&_svg:not([class*='size-'])]:size-3",
+        sm: "min-h-8 gap-1.5 border-b-[3px] px-3 pt-1 pb-0.5 text-[11px] leading-4 [&_svg:not([class*='size-'])]:size-3.5",
+        lg: "min-h-11 gap-2 px-5 pt-2 pb-1.5 text-[13px] leading-5",
+        icon: "size-11 p-0",
+        "icon-xs": "size-7 rounded-[6px] border-b-[3px] p-0 [&_svg:not([class*='size-'])]:size-3",
+        "icon-sm": "size-9 border-b-[3px] p-0 [&_svg:not([class*='size-'])]:size-3.5",
+        "icon-lg": "size-12 p-0",
       },
     },
     defaultVariants: {

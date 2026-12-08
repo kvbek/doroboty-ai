@@ -12,7 +12,7 @@ export function JobDescription({
     <div
       data-job-description
       className={cn(
-        "space-y-[var(--gui-space-m)] text-muted-foreground",
+        "space-y-[var(--gui-space-s)] text-foreground",
         compact ? "text-sm" : "text-base",
       )}
     >
@@ -21,7 +21,7 @@ export function JobDescription({
           return (
             <h3
               key={index}
-              className="pt-[var(--gui-space-xs)] font-ui text-lg font-semibold text-foreground"
+              className="pt-[var(--gui-space-xs)] font-ui text-[17px] font-bold text-foreground"
             >
               {block.text}
             </h3>

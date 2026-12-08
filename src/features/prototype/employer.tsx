@@ -15,14 +15,16 @@ import {
 import { currentPerson, jobSchema } from "./model";
 import { usePrototype } from "./store";
 import { Field } from "./field";
-import { Empty, NotFound, PageTitle } from "./shell";
+import { NotFound, PageTitle } from "./shell";
+import { BackLink } from "@/components/back-link";
+import { DateStamp, Window } from "@/components/window";
 
 export function EmployerJobs() {
   const { state } = usePrototype();
   const person = currentPerson(state)!;
   const jobs = state.jobs.filter((x) => x.companyId === person.companyId);
   return (
-    <>
+    <Window title="Moje oferty" panel={false} footer={`${jobs.length} ofert w organizacji`}>
       <PageTitle
         action={
           <Link to="/app/oferty/nowa" className={buttonVariants()}>
@@ -32,37 +34,49 @@ export function EmployerJobs() {
       >
         Moje oferty
       </PageTitle>
-      <div className="space-y-4">
-        {jobs.length ? (
-          jobs.map((job) => (
-            <article key={job.id} className="prototype-panel">
-              <div className="flex flex-wrap justify-between gap-4">
-                <div>
-                  <Link
-                    className="text-xl font-semibold text-[var(--gui-link)]"
-                    to={`/app/oferty/${job.id}`}
-                  >
-                    {job.title}
-                  </Link>
-                  <p className="mt-3 text-muted-foreground">
-                    {state.applications.filter((x) => x.jobId === job.id).length} aplikacji ·{" "}
-                    {job.publicationStatus === "published" ? "Opublikowana" : "Szkic"}
-                  </p>
+      {jobs.length ? (
+        <div className="k1-panel k1-panel-flush">
+          <ul className="k1-list">
+            {jobs.map((job) => (
+              <li key={job.id} className="k1-li">
+                <div className="k1-lead">
+                  <span className="k1-co" aria-hidden="true">
+                    {job.title[0]}
+                  </span>
+                  <div>
+                    <span className="k1-kick">
+                      {job.publicationStatus === "published" ? "Opublikowana" : "Szkic"}
+                    </span>
+                    <h2 className="k1-li-title">
+                      <Link to={`/app/oferty/${job.id}`}>{job.title}</Link>
+                    </h2>
+                    <p className="k1-m">
+                      {state.applications.filter((x) => x.jobId === job.id).length} aplikacji
+                    </p>
+                  </div>
                 </div>
-                <Link
-                  to={`/oferty/${job.slug}`}
-                  className={buttonVariants({ variant: "outline", size: "sm" })}
-                >
-                  Zobacz ofertę
-                </Link>
-              </div>
-            </article>
-          ))
-        ) : (
-          <Empty>Nie masz jeszcze ofert. Dodaj pierwszą ofertę.</Empty>
-        )}
-      </div>
-    </>
+                <div className="k1-li-rt">
+                  <DateStamp date={job.publishedAt} />
+                  <Link
+                    to={`/oferty/${job.slug}`}
+                    className={buttonVariants({ variant: "outline", size: "sm" })}
+                  >
+                    Zobacz ofertę
+                  </Link>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : (
+        <div className="k1-panel k1-empty">
+          <p>Nie masz jeszcze ofert. Dodaj pierwszą ofertę.</p>
+          <Link to="/app/oferty/nowa" className={buttonVariants({ variant: "outline" })}>
+            Dodaj ofertę
+          </Link>
+        </div>
+      )}
+    </Window>
   );
 }
 export function EmployerJobEditor() {
@@ -136,9 +150,14 @@ export function EmployerJobEditor() {
     if (run({ type: "publish", job: parsed.data })) navigate("/app/oferty");
   }
   return (
-    <>
+    <Window
+      title={existing ? "Edycja oferty" : "Nowa oferta"}
+      panel={false}
+      action={<BackLink to="/app/oferty">wróć do ofert</BackLink>}
+      footer={approved ? "treść zatwierdzona do publikacji" : "treść czeka na Twoje zatwierdzenie"}
+    >
       <PageTitle>{existing ? "Edytuj ofertę" : "Nowa oferta"}</PageTitle>
-      <form className="prototype-form" onSubmit={publish}>
+      <form className="prototype-form k1-window-body" onSubmit={publish}>
         <Field label="Nazwa stanowiska">
           <Input
             required
@@ -177,13 +196,18 @@ export function EmployerJobEditor() {
           </Button>
         </div>
         {generated && (
-          <section className="prototype-panel">
-            <h2 className="mb-4">Propozycja opisu</h2>
-            <p className="whitespace-pre-wrap">{generated}</p>
+          <section className="k1-suggest" aria-labelledby="ai-proposal-title">
+            <h2 id="ai-proposal-title" className="k1-suggest-title">
+              Propozycja opisu <span className="k1-aitag">AI · sugestia</span>
+            </h2>
+            <p className="k1-ai whitespace-pre-wrap">{generated}</p>
+            <p className="k1-m">
+              Tekst AI pozostaje przygaszony, dopóki go nie przejmiesz i nie przeredagujesz.
+            </p>
             <Button
               type="button"
               variant="outline"
-              className="mt-5"
+              className="mt-3"
               onClick={() => {
                 setDescription(generated);
                 if (!summary) setSummary(source.slice(0, 180));
@@ -252,7 +276,7 @@ export function EmployerJobEditor() {
             <Input name="salaryMax" type="number" min="0" defaultValue={existing?.salaryMax} />
           </Field>
         </div>
-        <label className="flex items-start gap-3">
+        <label className="k1-consent">
           <Checkbox
             checked={approved}
             onCheckedChange={setApproved}
@@ -265,11 +289,13 @@ export function EmployerJobEditor() {
             {error}
           </p>
         )}
-        <Button type="submit" disabled={!approved}>
-          Opublikuj ofertę
-        </Button>
+        <div className="k1-form-actions">
+          <Button type="submit" disabled={!approved}>
+            Opublikuj ofertę
+          </Button>
+        </div>
       </form>
-    </>
+    </Window>
   );
 }
 export function CompanyEditor() {
@@ -290,21 +316,35 @@ export function CompanyEditor() {
       setMessage("Dane firmy zostały zapisane.");
   }
   return (
-    <>
-      <PageTitle>Twoja organizacja</PageTitle>
-      <form className="prototype-panel prototype-form" onSubmit={save}>
+    <Window title="Organizacja" panel={false}>
+      <PageTitle
+        action={
+          <Link
+            className={buttonVariants({ variant: "outline", size: "sm" })}
+            to={`/firmy/${company.slug}`}
+          >
+            Zobacz profil firmy
+          </Link>
+        }
+      >
+        Twoja organizacja
+      </PageTitle>
+      <form className="prototype-panel prototype-form k1-window-body" onSubmit={save}>
         <Field label="Nazwa firmy">
           <Input name="name" required maxLength={200} defaultValue={company.name} />
         </Field>
         <Field label="Opis firmy">
           <Textarea name="description" maxLength={12000} defaultValue={company.description} />
         </Field>
-        <Button type="submit">Zapisz dane firmy</Button>
-        {message && <p role="status">{message}</p>}
-        <Link className="text-[var(--gui-link)]" to={`/firmy/${company.slug}`}>
-          Zobacz profil firmy
-        </Link>
+        <div className="k1-form-actions">
+          {message && (
+            <p role="status" className="k1-ok">
+              {message}
+            </p>
+          )}
+          <Button type="submit">Zapisz dane firmy</Button>
+        </div>
       </form>
-    </>
+    </Window>
   );
 }

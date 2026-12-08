@@ -1,303 +1,780 @@
-@import "./marketplace-components.css";
-@import "./marketplace-listing.css";
-@import "./marketplace-offer.css";
-
-/* React/Base UI integration; retain reference geometry without importing its reset/controllers. */
+/*
+  K1 marketplace: listing (A2/A8), offer (A3), company and shared list rows.
+  Replaces the Poster People marketplace geometry; class names are kept for the React features.
+*/
 .pp-container {
-  width: min(1280px, calc(100% - 80px));
+  width: 100%;
+  max-width: 1280px;
   margin-inline: auto;
 }
-.pp-intro-copy h1,
-.pp-job-title,
-.pp-offer-hero h1,
-.pp-results-title h2 {
-  font-family: var(--pp-font-heading);
-  font-weight: 400;
+.pp-icon {
+  width: 16px;
+  height: 16px;
+  flex: none;
+}
+
+/* ---------- search window ---------- */
+.pp-intro-grid {
+  display: grid;
+  gap: 8px 24px;
+  align-items: center;
+  padding: 10px 16px 4px;
+}
+@media (min-width: 900px) {
+  .pp-intro-grid {
+    grid-template-columns: minmax(0, 1fr) 240px;
+  }
+}
+.pp-intro-copy h1 {
+  margin: 0;
+  font-size: 28px;
+  line-height: 1.12;
+}
+.pp-intro-copy h1 span {
+  color: var(--k1-muted);
+}
+.pp-intro-copy > p:last-child {
+  max-width: 60ch;
+  margin: 8px 0 0;
+  color: var(--k1-ink);
+}
+.pp-people-art {
+  max-width: 240px;
+}
+@media (max-width: 899px) {
+  .pp-intro-grid .pp-people-art {
+    display: none;
+  }
+}
+.pp-search-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+  gap: 8px;
+  padding: 10px 8px 0;
+}
+.pp-search-field,
+.pp-location-field {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  background: var(--k1-panel);
+  border: 1px solid var(--k1-line);
+  border-radius: 2px;
 }
 .pp-search-field {
-  width: auto;
+  flex: 1 1 260px;
 }
-.pp-search-field .sr-only {
+.pp-location-field {
+  flex: 0 1 200px;
+}
+.pp-search-field > .pp-icon,
+.pp-location-field > .pp-icon {
   position: absolute;
-  left: auto;
+  left: 10px;
+  color: var(--k1-muted);
+  pointer-events: none;
+}
+.pp-search-field input,
+.pp-location-field select {
+  width: 100%;
+  min-height: 40px;
+  padding: 7px 10px 7px 34px;
+  background: transparent;
+  border: 0;
+  border-radius: 2px;
+  font: 14px var(--k1-mono);
+  color: var(--k1-ink);
+}
+.pp-location-field select {
+  appearance: none;
+  padding-right: 26px;
+  background-image:
+    linear-gradient(45deg, transparent 50%, var(--k1-ink) 50%),
+    linear-gradient(135deg, var(--k1-ink) 50%, transparent 50%);
+  background-position:
+    calc(100% - 14px) 50%,
+    calc(100% - 9px) 50%;
+  background-size: 5px 5px;
+  background-repeat: no-repeat;
+}
+.pp-search-field input::placeholder {
+  color: var(--k1-muted);
+}
+.pp-search-field:focus-within,
+.pp-location-field:focus-within {
+  outline: 2px dashed var(--k1-ink);
+  outline-offset: 2px;
+}
+.pp-search-field input:focus-visible,
+.pp-location-field select:focus-visible {
+  outline: none;
 }
 .pp-search-submit {
-  border: 1px solid var(--pp-ink);
-  border-radius: 18px;
-  background: var(--pp-action);
-  font-size: 14px;
-  font-weight: 600;
-  line-height: 1.5;
-  letter-spacing: normal;
-  box-shadow: none;
+  flex: none;
 }
-.pp-filter-position {
-  min-width: 0;
-}
-.pp-sort-label {
-  font-size: 12px;
-  color: var(--pp-muted);
-}
-.pp-view-link {
-  font-size: 12px;
-  padding: 8px;
-  border-radius: 10px;
-}
-.pp-view-link[aria-current="page"] {
-  background: var(--pp-ink);
-  color: white;
-}
-.pp-filter-button {
-  border: 1px solid var(--pp-ink);
-  border-radius: 18px;
-  background: white;
-}
-.pp-filter-dialog[data-slot="dialog-content"] {
-  inset: 0;
-  transform: none;
-  translate: none;
-  width: 100%;
-  max-width: none;
-  height: 100dvh;
-  max-height: 100dvh;
-  display: flex;
-  flex-direction: column;
-  padding: 0;
-  gap: 0;
-  border: 0;
-  overflow: hidden;
-  background: white;
-}
-.pp-filter-dialog .pp-dialog-heading {
-  flex-shrink: 0;
-}
-.pp-filter-dialog .pp-filter-scroll {
-  overflow-y: auto;
-  flex: 1;
-  min-height: 0;
-}
-.pp-filter-help {
-  padding: 12px 24px;
-  font-size: 12px;
-  line-height: 1.5;
-  color: var(--pp-muted);
-}
-.pp-filter-dialog-footer {
-  flex-shrink: 0;
-}
-.pp-filter-dialog-footer > button {
-  width: 100%;
-}
-.pp-job-card > [data-company-logo] {
-  margin: 25px 0 0 22px;
-  width: 43px;
-  height: 43px;
-  border: 1px solid var(--pp-ink);
-  border-radius: 18px;
-  background: var(--pp-paper);
-  font-size: 17px;
-}
-.pp-job-title {
-  margin: 0;
-}
-.pp-save-button {
-  box-shadow: none;
-  border: 0;
-}
-.pp-offer-identity > [data-company-logo] {
-  width: 60px;
-  height: 60px;
-  border: 1px solid var(--pp-ink);
-  border-radius: 18px;
-  background: var(--pp-fact);
-}
-.pp-offer-identity .pp-icon {
-  width: 15px;
-  height: 15px;
-}
-.pp-offer-eyebrow {
-  color: var(--pp-muted);
-  font-size: 12px;
-  margin-bottom: 12px;
-}
-.pp-offer-pay .pp-salary-description {
-  font-size: 12px;
-  margin-top: 10px;
-}
-.pp-offer-pay .pp-salary-tag {
-  font-size: 24px;
-  line-height: 1.45;
-  padding: 8px 13px;
-}
-.pp-offer-actions > a,
-.pp-offer-actions > button {
-  width: 100%;
-  min-height: 50px;
-  font-size: 14px;
-  font-weight: 600;
-  line-height: 1.5;
-  letter-spacing: normal;
-  display: flex;
-  justify-content: center;
-  gap: 12px;
-  align-items: center;
-}
-.pp-offer-section [data-job-description] h3 {
-  font-size: 27px;
-  font-family: var(--pp-font-heading);
-  font-weight: 400;
-  letter-spacing: -0.6px;
-  line-height: 1.2;
-  margin: 28px 0 15px;
-  padding: 0;
-}
-.pp-offer-section-nav a:first-child:after {
-  display: none;
-}
-.pp-offer-hero-bottom > span {
-  max-width: none;
-}
-.pp-offer-employer [data-company-logo] {
-  width: 55px;
-  height: 55px;
-  border: 1px solid var(--pp-ink);
-  border-radius: 16px;
-}
-.pp-employer-copy a {
-  margin-top: 20px;
-}
-.pp-offer-related-heading > a {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-@media (max-width: 1100px) {
-  .pp-offer-actions > a,
-  .pp-offer-actions > button {
-    font-size: 13px;
-  }
-  .pp-container {
-    width: calc(100% - 48px);
-  }
-  .pp-job-card > [data-company-logo] {
-    margin-left: 16px;
-    width: 38px;
-    height: 38px;
-  }
-  .pp-offer-pay .pp-salary-tag {
-    font-size: 22px;
-  }
-}
-@media (max-width: 850px) {
-  .pp-search-submit,
-  .pp-offer-actions > a,
-  .pp-offer-actions > button {
-    font-size: 12px;
-  }
-  .pp-job-card > [data-company-logo] {
-    margin-left: 22px;
-    width: 40px;
-    height: 40px;
-  }
-  .pp-board-layout {
-    position: relative;
-    display: block;
-  }
-  .pp-filter-position {
-    position: absolute;
-    top: 85px;
-    left: 0;
-  }
-  .pp-results-heading {
-    margin-bottom: 76px;
-  }
-  .pp-offer-pay .pp-salary-tag {
-    font-size: 20px;
-  }
-  .pp-offer-section [data-job-description] h3 {
-    font-size: 26px;
-  }
-}
-@media (max-width: 700px) {
-  .pp-offer-actions > a,
-  .pp-offer-actions > button {
-    font-size: 14px;
-  }
-  .pp-offer-pay .pp-salary-tag {
-    font-size: 25px;
-    line-height: 1.45;
-  }
-  .pp-offer-identity > [data-company-logo] {
-    width: 47px;
-    height: 47px;
-  }
-  .pp-offer-section [data-job-description] h3 {
-    font-size: 26px;
-    margin: 26px 0 16px;
-  }
-}
-@media (max-width: 600px) {
-  .pp-offer-pay .pp-salary-tag {
-    line-height: 1.35;
-  }
-  .pp-container {
-    width: calc(100% - 36px);
-  }
-  .pp-job-card > [data-company-logo] {
-    margin: 19px 0 0 14px;
-    width: 35px;
-    height: 35px;
-    font-size: 14px;
+@media (max-width: 520px) {
+  .pp-location-field {
+    flex: 1 1 100%;
+    order: 2;
   }
   .pp-search-submit {
-    min-height: 42px;
-    height: 42px;
-    font-size: 12px;
-    padding: 8px 12px;
-    gap: 6px;
-  }
-  .pp-filter-position {
-    top: 77px;
-  }
-  .pp-results-controls {
-    justify-content: flex-end;
-  }
-  .pp-sort-label {
-    margin-right: auto;
-  }
-  .pp-offer-related .pp-job-card > [data-company-logo] {
-    margin-left: 14px;
+    order: 3;
+    flex: 1 1 100%;
   }
 }
-.pp-page-button[aria-current="page"] {
-  background: var(--pp-ink);
-  color: white;
+
+/* filter / view tabs: flat, black = current */
+.pp-category-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 8px 10px;
 }
-@media (max-width: 360px) {
-  header a[aria-label="DoRoboty.ai — strona główna"] {
-    font-size: 20px;
-    letter-spacing: -1px;
+.pp-category-tab,
+.pp-view-link {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  min-height: 30px;
+  padding: 3px 8px;
+  background: var(--k1-tab-off);
+  color: var(--k1-ink);
+  border: 1px solid var(--k1-line);
+  border-radius: 2px;
+  font: 12px/1.3 var(--k1-mono);
+  text-decoration: none;
+  --control-hover-bg: var(--k1-hover);
+}
+.pp-category-tab b {
+  font-weight: 700;
+}
+.pp-category-tab small {
+  font-size: 12px;
+}
+.pp-category-tab[aria-pressed="true"],
+.pp-view-link[aria-current="page"] {
+  background: var(--k1-ink);
+  color: var(--k1-window);
+  --control-hover-bg: #000;
+  --control-hover-text: var(--k1-window);
+}
+@media (max-width: 640px) {
+  .pp-category-tab small {
+    display: none;
   }
 }
-.pp-container,
-.pp-filter-dialog {
-  font-family: var(--pp-font);
-  font-size: 16px;
-  line-height: 1.5;
-  letter-spacing: normal;
+.pp-filter-position {
+  display: contents;
 }
+.pp-filter-button {
+  min-height: 30px;
+  border-bottom-width: 1px;
+  border-radius: 2px;
+  padding: 3px 8px;
+  font-size: 12px;
+  letter-spacing: 0;
+  text-transform: none;
+  font-weight: 400;
+  background: var(--k1-tab-off);
+}
+
+/* ---------- filter window ---------- */
+.pp-filter-panel {
+  display: grid;
+  gap: 2px;
+}
+.pp-filter-heading {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+.pp-filter-heading h2 {
+  margin: 0;
+  font-size: 17px;
+}
+.pp-text-button {
+  appearance: none;
+  padding: 2px;
+  background: none;
+  border: 0;
+  font: 12px var(--k1-mono);
+  letter-spacing: 0.04em;
+  color: var(--k1-muted);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  --control-hover-bg: transparent;
+  --control-hover-text: var(--k1-ink);
+}
+.pp-filter-group {
+  margin: 10px 0 0;
+  padding: 0;
+  border: 0;
+}
+.pp-filter-group legend {
+  margin: 0 0 4px;
+  font: 700 11px var(--k1-mono);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+.pp-filter-group label {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 30px;
+  font-size: 14px;
+  cursor: pointer;
+}
+.pp-filter-group input[type="checkbox"] {
+  appearance: none;
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  background: var(--k1-panel);
+  border: 1px solid var(--k1-line);
+  border-radius: 2px;
+  cursor: pointer;
+}
+.pp-filter-group input[type="checkbox"]:checked {
+  background: var(--k1-select);
+}
+.pp-filter-group input[type="checkbox"]:checked::after {
+  content: "✓";
+  content: "✓" / "";
+  font: 700 12px/1 var(--k1-mono);
+  color: var(--k1-ink);
+}
+
+/* filter dialog on phones: a full-height window */
 .pp-filter-dialog[data-slot="dialog-content"] {
+  inset: 8px;
+  width: auto;
+  max-width: none;
+  height: auto;
+  max-height: none;
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  padding: 0;
+  overflow: hidden;
+  transform: none;
+  translate: none;
   animation: none;
   --tw-translate-x: 0;
   --tw-translate-y: 0;
 }
-@media (max-width: 600px) {
-  .pp-results-heading {
-    margin-bottom: 24px;
+.pp-dialog-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 12px 4px;
+}
+.pp-dialog-heading h2 {
+  margin: 0;
+  font-size: 19px;
+}
+.pp-filter-help {
+  margin: 0;
+  padding: 0 12px 8px;
+  font-size: 13px;
+  color: var(--k1-muted);
+}
+.pp-filter-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  margin: 0 6px;
+  padding: 12px 14px;
+  background: var(--k1-panel);
+  border: 1px solid var(--k1-line);
+  border-radius: 4px;
+  overscroll-behavior: contain;
+}
+.pp-filter-dialog-footer {
+  display: flex;
+  justify-content: flex-end;
+  padding: 10px 12px 12px;
+}
+.pp-filter-dialog-footer > button {
+  width: 100%;
+}
+
+/* ---------- results window ---------- */
+.pp-results-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  padding: 10px 10px 2px;
+}
+.pp-results-title {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.pp-results-title h2 {
+  margin: 0;
+  font-size: 19px;
+}
+.pp-results-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.pp-sort-label {
+  margin-right: 4px;
+  font: 12px var(--k1-mono);
+  color: var(--k1-muted);
+}
+.pp-active-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 10px 0;
+}
+.pp-filter-chip {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 28px;
+  padding: 3px 8px 2px;
+  background: var(--k1-select);
+  color: var(--k1-ink);
+  border: 1px solid var(--k1-ink);
+  border-bottom-width: 2px;
+  border-radius: 5px;
+  font: 12px var(--k1-mono);
+  --control-hover-bg: var(--k1-hover);
+}
+.pp-filter-chip .pp-icon {
+  width: 13px;
+  height: 13px;
+}
+.pp-filter-chip:active {
+  border-bottom-width: 1px;
+  transform: translateY(1px);
+}
+
+/* ---------- list rows (shared by home, listing, offer, company, saved) ---------- */
+.pp-job-list {
+  display: grid;
+}
+.pp-job-card {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 12px;
+  align-items: start;
+  padding: 12px 14px;
+  background: var(--k1-panel);
+  border-bottom: 1px solid var(--k1-rule);
+}
+.pp-job-card:last-child {
+  border-bottom: 0;
+}
+.pp-job-card > [data-company-logo] {
+  width: 36px;
+  height: 36px;
+  border: 1px solid var(--k1-line);
+  border-radius: 4px;
+  background: var(--k1-window);
+  font: 700 11px var(--k1-mono);
+}
+.pp-job-main {
+  min-width: 0;
+}
+.pp-job-topline {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 6px;
+  margin: 0 0 3px;
+  font: 11px/1.4 var(--k1-mono);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--k1-muted);
+}
+.pp-job-company {
+  color: var(--k1-muted);
+  text-decoration: none;
+  --control-hover-bg: transparent;
+  --control-hover-text: var(--k1-ink);
+}
+.pp-job-company:hover {
+  text-decoration: underline;
+}
+.pp-job-title {
+  margin: 0 0 3px;
+  font-size: 17px;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+.pp-job-title a {
+  color: var(--k1-ink);
+  text-decoration: none;
+  --control-hover-bg: transparent;
+}
+.pp-job-title a:hover {
+  text-decoration: underline;
+}
+.pp-job-facts {
+  margin: 0;
+  font-size: 13px;
+  color: var(--k1-muted);
+}
+.pp-job-side {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 6px;
+  text-align: right;
+}
+.pp-job-side .k1-stamp {
+  align-self: flex-end;
+}
+.pp-job-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 2px;
+}
+.pp-salary-tag {
+  display: block;
+  font: 700 14px/1.35 var(--k1-mono);
+  color: var(--k1-ink);
+  white-space: nowrap;
+}
+.pp-salary-description {
+  margin: 1px 0 0;
+  font-size: 12px;
+  color: var(--k1-muted);
+}
+.pp-salary-missing {
+  display: block;
+  font: 12px var(--k1-mono);
+  color: var(--k1-muted);
+}
+@media (max-width: 640px) {
+  .pp-job-card {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+  .pp-job-side {
+    grid-column: 1 / -1;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    gap: 6px 12px;
+    padding-left: 48px;
+    text-align: right;
+  }
+  .pp-job-side .k1-stamp {
+    align-self: center;
+    justify-self: start;
+  }
+  .pp-job-actions {
+    grid-column: 1 / -1;
+    justify-content: flex-end;
+  }
+}
+@media (max-width: 380px) {
+  .pp-job-side {
+    padding-left: 0;
   }
 }
 
-/* Host actions are React links/buttons rather than the reference .button siblings. */
-.pp-offer-actions > :is(a, button) + :is(a, button) {
-  margin-top: 10px;
+/* pagination and empty state */
+.pp-pagination {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  padding: 6px 10px 0;
+}
+.pp-page-summary {
+  margin: 0;
+  font: 12px var(--k1-mono);
+  color: var(--k1-muted);
+}
+.pp-page-button[aria-current="page"] {
+  background: var(--k1-select);
+  color: var(--k1-ink);
+  border-color: var(--k1-line);
+}
+.pp-empty-state {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  padding: 24px 14px;
+  text-align: center;
+}
+.pp-empty-state h3,
+.pp-empty-state p {
+  margin: 0;
+}
+.pp-empty-art {
+  max-width: 200px;
+}
+
+/* ---------- offer (A3) ---------- */
+.pp-offer-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0 16px;
+  align-items: start;
+}
+@media (min-width: 851px) {
+  .pp-offer-grid {
+    grid-template-columns: minmax(0, 1fr) minmax(280px, 0.38fr);
+    grid-template-areas:
+      "hero side"
+      "body side";
+  }
+  .pp-offer-hero-window {
+    grid-area: hero;
+  }
+  .pp-offer-sidebar {
+    grid-area: side;
+    position: sticky;
+    top: 74px;
+  }
+  .pp-offer-description {
+    grid-area: body;
+  }
+}
+.pp-offer-identity {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+.pp-offer-identity [data-company-logo],
+.pp-employer-top [data-company-logo] {
+  width: 44px;
+  height: 44px;
+  border: 1px solid var(--k1-line);
+  border-radius: 4px;
+  background: var(--k1-window);
+  font: 700 12px var(--k1-mono);
+}
+.pp-offer-identity .k1-kick {
+  margin-bottom: 5px;
+}
+.pp-offer-company-link {
+  color: var(--k1-ink);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  --control-hover-bg: transparent;
+}
+.pp-offer-hero h1 {
+  margin: 14px 0 6px;
+  font-size: 28px;
+  line-height: 1.12;
+  max-width: 30ch;
+}
+.pp-offer-key-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 0;
+  margin: 0;
+  color: var(--k1-muted);
+  font-size: 14px;
+}
+.pp-offer-key-facts span + span::before {
+  content: "·";
+  content: "·" / "";
+  margin: 0 7px;
+}
+.pp-offer-skill-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 10px 0 0;
+}
+.pp-offer-skill-row span {
+  display: inline-block;
+  padding: 0 8px;
+  border: 1px solid var(--k1-ink);
+  border-radius: 999px;
+  font-size: 12px;
+  line-height: 20px;
+}
+.pp-offer-hero-bottom {
+  max-width: 68ch;
+  margin: 12px 0 0;
+  padding-top: 12px;
+  border-top: 1px solid var(--k1-rule);
+  font-size: 16px;
+  line-height: 1.55;
+}
+.pp-offer-pay {
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--k1-rule);
+}
+.pp-offer-pay .pp-salary-tag {
+  font-size: 20px;
+  white-space: normal;
+}
+.pp-offer-pay .pp-salary-description {
+  font-size: 13px;
+}
+.pp-offer-terms {
+  display: grid;
+  gap: 6px;
+  margin: 12px 0;
+  font-size: 13px;
+}
+.pp-offer-terms > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+.pp-offer-terms dt {
+  color: var(--k1-muted);
+}
+.pp-offer-terms dd {
+  margin: 0;
+  text-align: right;
+  font-weight: 600;
+}
+.pp-offer-actions {
+  display: grid;
+  gap: 12px;
+}
+.pp-offer-actions > :is(a, button) {
+  width: 100%;
+}
+.pp-offer-actions > p {
+  margin: 0;
+  font: 12px/1.5 var(--k1-mono);
+  color: var(--k1-muted);
+}
+.pp-offer-section-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 8px 8px 0;
+}
+.pp-offer-section-nav a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 30px;
+  padding: 3px 10px;
+  background: var(--k1-tab-off);
+  color: var(--k1-ink);
+  border: 1px solid var(--k1-line);
+  border-radius: 2px;
+  font: 12px var(--k1-mono);
+  text-decoration: none;
+  --control-hover-bg: var(--k1-hover);
+}
+.pp-offer-reading {
+  display: grid;
+  gap: 22px;
+}
+.pp-offer-section,
+.pp-offer-employer {
+  scroll-margin-top: 70px;
+}
+.pp-offer-section h2,
+.pp-offer-employer h2 {
+  margin: 0 0 10px;
+  font-size: 21px;
+}
+.pp-offer-section [data-job-description] {
+  max-width: 70ch;
+  line-height: 1.6;
+}
+.pp-offer-employer {
+  display: grid;
+  gap: 10px;
+  justify-items: start;
+  padding-top: 18px;
+  border-top: 1px solid var(--k1-rule);
+}
+.pp-offer-employer p {
+  max-width: 70ch;
+  margin: 0;
+}
+.pp-employer-top {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.pp-employer-top h2 {
+  margin: 0;
+}
+.pp-employer-top .k1-kick {
+  margin: 0;
+}
+
+/* ---------- company ---------- */
+.pp-company-identity {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.pp-company-identity [data-company-logo] {
+  width: 64px;
+  height: 64px;
+  border: 1px solid var(--k1-line);
+  border-radius: 4px;
+  background: var(--k1-window);
+}
+.pp-company-identity h1 {
+  margin: 0;
+}
+.pp-company-facts {
+  display: grid;
+  gap: 8px;
+  margin: 0 0 14px;
+  font-size: 14px;
+}
+.pp-company-facts dt {
+  font: 700 11px var(--k1-mono);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--k1-muted);
+}
+.pp-company-facts dd {
+  margin: 2px 0 0;
+}
+
+/* ---------- local map ---------- */
+.prototype-map-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+}
+@media (min-width: 900px) {
+  .prototype-map-layout {
+    grid-template-columns: minmax(0, 1fr) minmax(240px, 0.7fr);
+  }
+}
+.prototype-map {
+  position: relative;
+  min-height: 360px;
+  background: var(--k1-window);
+  border: 1px solid var(--k1-line);
+  border-radius: 2px;
+}
+.prototype-map svg {
+  width: 100%;
+  height: 100%;
+}
+.prototype-map-pin {
+  position: absolute;
+  transform: translate(-50%, -50%);
+}
+.prototype-map-pin:active {
+  transform: translate(-50%, calc(-50% + 3px));
 }

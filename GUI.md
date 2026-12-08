@@ -1,21 +1,17 @@
-# GUI — DoRoboty.ai Poster People
+# GUI — DoRoboty.ai K1 retro desk
 
-The required visual direction for new and changed screens is the accepted **Poster People** design system. The project instructions are [docs/design-system/README.md](docs/design-system/README.md). Read them before UI work; they define how the standalone reference is adapted to this React/TypeScript/Vite application. The previous theme reference tree and skill requirements have been removed.
+The required visual direction for new and changed screens is **K1 "okno na beżowym biurku"** ([decision 0002](docs/decisions/0002-k1-retro-desk-visual-direction.md)). Start with the [project integration guide](docs/design-system/README.md); it maps the K1 reference onto this React/TypeScript/Vite application.
 
-## Read and preview
+## Read
 
-1. [Project integration guide](docs/design-system/README.md): authority, React/Base UI mapping, routes/state, assets and completion criteria.
-2. [Host implementation rules](docs/design-system/IMPLEMENTATION.md), [React component catalog](docs/design-system/HOST-COMPONENTS.md), [record/CV APIs](docs/design-system/RECORDS.md), [acceptance checklist](docs/design-system/VERIFICATION.md) and [status/open findings](docs/design-system/STATUS.md): reusable owners, actual contracts, URL/focus rules, breakpoint values and regression scenarios.
-3. [Agent entry point](docs/design-system/agent-kit/design.md): visual hierarchy, composition, exact standalone imports and extension boundaries.
-4. [Component API](docs/design-system/agent-kit/components/API.md) plus relevant [human reference](docs/design-system/agent-kit/reference/components.md): anatomy, variants, states and evidence.
-5. `npm run design-system:dev`: local catalog, full listing and offer on port 8952. `npm run design-system:check` checks the immutable kit. No global skill or extra installation is required.
+1. [Project integration guide](docs/design-system/README.md): authority, reading order, host owners and completion criteria.
+2. [K1 skill](.claude/skills/design-system-retro-desk/SKILL.md): the grammar every screen follows, then its [visual system](.claude/skills/design-system-retro-desk/references/visual-system.md) and [screen recipes](.claude/skills/design-system-retro-desk/references/screen-recipes.md).
+3. Reference screens A1–A8: [examples/screens.html](.claude/skills/design-system-retro-desk/examples/screens.html) and `references/screenshots/*.png`.
+4. [Host implementation rules](docs/design-system/IMPLEMENTATION.md), [host component catalog](docs/design-system/HOST-COMPONENTS.md), [record APIs](docs/design-system/RECORDS.md) and [acceptance checklist](docs/design-system/VERIFICATION.md).
 
-## Implement in this app
+## Implement
 
-- Preserve the requested scope, React/TypeScript/Vite, hash routes, Base UI's `render` composition, Zod/local data operations and current application workflows.
-- Use local Geist Serif Regular for headings, paper/white/ink/pink roles, source contours and radii, complete title wrapping and responsive listing/offer composition.
-- Adapt host tokens and existing primitives together. Do not paste the kit's global reset or vanilla controllers into React, substitute example data for product state, or create a parallel button/card library.
-- Keep docs/design-system/agent-kit unchanged as the reference; implement product UI in src/ and the host theme layer. Existing token names do not establish an alternative visual target.
-- Compare desktop/mobile evidence; test long content, missing salary/marks, keyboard focus, selection, dialogs and recovery. Run ./scripts/verify and report actual checks. The original kit report does not verify a new React screen.
-
-The running application has a host adaptation; current code still requires comparison with the source on each UI task. Follow the implementation map rather than creating parallel controls. Keep Search outside mobile filters, preserve copied section URLs under HashRouter, manage focus after chip removal, reuse outlined surfaces and compare full action type roles plus one contour. Record actual evidence and partial findings; preserve old audit artifacts in separate task-specific directories.
+- Compose screens as desk → `Window` → panel, with the recipe matching the task type (orient, compare, evaluate, write, decide, account).
+- Reuse the K1 host layer: `--k1-*` tokens in [tokens.css](tokens.css), [k1.css](src/app/k1.css), [Window/DateStamp](src/components/window.tsx) and the Base UI primitives in [src/components/ui](src/components/ui/) with their `render` composition.
+- Preserve hash routes, Zod schemas, persona data, localStorage and the application/employer workflows.
+- Validate at 1280–1440 and 320–390 px with keyboard and state checks, run `./scripts/verify` and report what actually ran.

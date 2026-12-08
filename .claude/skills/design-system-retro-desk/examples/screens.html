@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>K1 · wzorcowe ekrany DoRoboty.ai</title>
+<link rel="stylesheet" href="../assets/k1.css">
+<style>
+  /* gallery chrome only — not part of the direction */
+  body { margin: 0; background: #FAF6EE; color: #1A1814; font: 15px/1.5 ui-sans-serif, system-ui, sans-serif; }
+  .g { max-width: 1180px; margin: 0 auto; padding: 24px 20px 60px; }
+  .g > header h1 { font: 700 26px/1.2 Georgia, serif; margin: 0 0 6px; }
+  .g > header p { margin: 0; max-width: 80ch; }
+  .g nav.toc { display: flex; flex-wrap: wrap; gap: 6px 14px; margin: 12px 0 0; font-size: 14px; }
+  .ex { margin-top: 36px; }
+  .ex-h { font: 700 20px/1.2 Georgia, serif; margin: 0; }
+  .ex-r { margin: 2px 0 10px; font: 13px ui-monospace, Menlo, monospace; color: #5F5848; }
+  .frame { border-radius: 6px; }
+  .phone { max-width: 360px; }
+  .specs { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 330px), 1fr)); gap: 14px; }
+  .specs .dr-desk { border-radius: 6px; padding-top: 14px; }
+  .specs .dr-desk > .dr-menubar { margin: 0; border-top: 1px solid #000; border-radius: 4px; }
+  .sl { margin: 0 0 6px; font: 700 11px ui-monospace, Menlo, monospace; text-transform: uppercase; letter-spacing: .06em; }
+  .states { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 10px; }
+  .states > span { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; font: 11px ui-monospace, Menlo, monospace; color: #5F5848; }
+  .vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+</style>
+</head>
+<body>
+<div class="g">
+<header>
+  <h1>K1 · Okno na beżowym biurku — wzorcowe ekrany</h1>
+  <p>Referencja dla skilla <code>design-system-retro-desk</code>. Prawdziwe teksty i dane z prototypu DoRoboty.ai, semantyczne elementy (linki, przyciski, pola) i stany z <code>k1.css</code>. To wzory do adaptacji, nie kod produktu.</p>
+  <nav class="toc" aria-label="Ekrany"><a href="#c">Komponenty</a><a href="#a1">A1 Start</a><a href="#a2">A2 Lista</a><a href="#a3">A3 Oferta</a><a href="#a4">A4 Aplikowanie</a><a href="#a5">A5 Moje aplikacje</a><a href="#a6">A6 Kandydaci</a><a href="#a7">A7 Decyzja</a><a href="#a8">A8 Telefon</a></nav>
+</header>
+
+<!-- ================= components ================= -->
+<section class="ex" id="c">
+  <h2 class="ex-h">Komponenty i stany</h2>
+  <p class="ex-r">k1.css</p>
+  <div class="specs">
+    <div><p class="sl">Pasek menu: klawisze, aktywny, osoba</p>
+      <div class="dr-desk">
+        <div class="dr-menubar"><a class="dr-mb-l" href="#c"><span class="dr-logo">DR</span>DoRoboty</a>
+          <ul class="dr-mb-m"><li><a class="dr-mi" href="#c" aria-current="page"><i aria-hidden="true">▦</i>Oferty</a></li><li><a class="dr-mi" href="#c"><i aria-hidden="true">☆</i>Zapisane</a></li><li><a class="dr-mi" href="#c"><i aria-hidden="true">✉</i>Aplikacje</a></li></ul>
+          <button class="dr-person" type="button" aria-haspopup="menu"><span class="dr-av" aria-hidden="true">A</span>Anna<b aria-hidden="true">▾</b></button></div>
+        <div class="states"><span><span class="dr-mi"><i aria-hidden="true">☆</i>Zapisane</span>zwykły</span><span><span class="dr-mi is-hover"><i aria-hidden="true">☆</i>Zapisane</span>najechanie</span><span><span class="dr-mi on"><i aria-hidden="true">▦</i>Oferty</span>aktywny</span><span><span class="dr-mi is-focus"><i aria-hidden="true">✉</i>Aplikacje</span>fokus</span><span><span class="dr-mi is-pressed"><i aria-hidden="true">✉</i>Aplikacje</span>wciśnięty</span></div>
+      </div></div>
+    <div><p class="sl">Klawisze</p>
+      <div class="dr-desk"><div class="dr-row" style="margin-top:14px">
+        <button class="dr-btn dr-primary" type="button">Aplikuj</button><button class="dr-btn" type="button">Zapisz szkic</button><button class="dr-btn dr-danger" type="button">Zakończ proces</button>
+        <span class="dr-btn is-pressed">Wciśnięty</span><span class="dr-btn is-focus">Fokus</span><button class="dr-btn" type="button" disabled>Niedostępny</button><button class="dr-btn sm" type="button">Otwórz</button></div></div></div>
+    <div><p class="sl">Okno z zakładką teczki + datownik</p>
+      <div class="dr-desk"><section class="dr-win" aria-labelledby="c-w"><h3 class="dr-tab" id="c-w"><span class="dr-tabno">№</span>Oferta</h3><div class="dr-hd"><a class="dr-close" href="#c">zamknij ✕</a></div>
+        <div class="dr-panel"><p class="dr-h">Senior Product Designer — AI</p><p class="dr-m">Plain Sight · Wrocław, Warszawa · hybrydowo</p></div>
+        <div class="dr-foot">opublikowano <span class="dr-stamp">20.09.2026</span></div></section></div></div>
+    <div><p class="sl">Pole pisania, błąd, sugestia AI</p>
+      <div class="dr-desk"><div class="dr-panel" style="margin:14px 0 0">
+        <label class="dr-lab" for="c-f1">Co było Twoją własną pracą?</label>
+        <textarea class="dr-field" id="c-f1" rows="2" aria-invalid="true" aria-describedby="c-e1">Pomagałam.</textarea>
+        <p class="dr-err" id="c-e1">Opisz konkretne czynności, np. „napisanie testów”. „Pomagałam” to za mało.</p>
+        <div class="dr-suggest"><span class="dr-ai">Przygotowałam skrypt, który odczytuje dane z faktur PDF.</span><span class="dr-aitag">AI · sugestia</span>
+          <div class="dr-row"><button class="dr-btn sm" type="button">Przepisz po swojemu</button><button class="dr-btn sm" type="button">✓ Zatwierdź</button></div></div>
+      </div></div></div>
+    <div><p class="sl">Wiersze listy, wybór, Match Score</p>
+      <div class="dr-desk"><div class="dr-panel nopad" style="margin:14px 0 0"><ul class="dr-list">
+        <li class="dr-li"><div class="dr-lead"><span class="dr-co" aria-hidden="true">NH</span><div><span class="dr-cat">Northstar Health / Lead</span><p class="dr-h s"><a href="#c">Growth Lead — AI Products</a></p><p class="dr-m">Europa · zdalnie · lead</p></div></div><div class="rt"><span class="dr-stamp">10.09</span><span class="dr-sal">65 000–82 000 zł</span></div></li>
+        <li class="dr-li sel" aria-current="true"><div><p class="dr-h s">Marek Nowak</p><p class="dr-m"><span class="dr-badge">● Aplikacja wysłana</span></p></div><div class="rt"><span class="dr-ms ms-mid">◐ Match 72%</span></div></li></ul></div>
+        <div class="dr-row"><span class="dr-ms ms-high">● 80–100</span><span class="dr-ms ms-mid">◐ 60–79</span><span class="dr-ms ms-low">◔ 40–59</span><span class="dr-ms ms-poor">○ poniżej 40</span></div>
+        <fieldset class="dr-chips" style="margin-top:10px"><legend class="dr-flab">Wielkość firmy</legend><button class="dr-chip" type="button" aria-pressed="false">do 20 osób</button><button class="dr-chip" type="button" aria-pressed="true">21–200</button><button class="dr-chip" type="button" aria-pressed="false">201–1000</button></fieldset>
+      </div></div>
+    <div><p class="sl">Dok (telefon)</p>
+      <div class="dr-desk" style="padding-top:2px"><nav class="dr-dock" aria-label="Nawigacja kandydata"><a href="#c" aria-current="page"><i aria-hidden="true">▦</i>Oferty</a><a href="#c"><i aria-hidden="true">☆</i>Zapisane</a><a href="#c"><i aria-hidden="true">✉</i>Aplikacje</a><a href="#c"><i aria-hidden="true">☺</i>Profil</a></nav></div></div>
+  </div>
+</section>
+
+<!-- ================= A1 home ================= -->
+<section class="ex" id="a1">
+  <h2 class="ex-h">A1 · Strona główna</h2><p class="ex-r">/#/ · PUB-01 · gość</p>
+  <div class="dr-desk frame">
+    <header class="dr-menubar"><a class="dr-mb-l" href="#a1"><span class="dr-logo">DR</span>DoRoboty</a>
+      <nav aria-label="Główna"><ul class="dr-mb-m"><li><a class="dr-mi" href="#a2"><i aria-hidden="true">▦</i>Oferty</a></li><li><a class="dr-mi" href="#a1"><i aria-hidden="true">?</i>Metodologia</a></li><li><a class="dr-mi" href="#a1"><i aria-hidden="true">⌂</i>Dla firm</a></li></ul></nav>
+      <a class="dr-person ghost" href="#a1"><span class="dr-av" aria-hidden="true">?</span>Wybierz osobę<b aria-hidden="true">▾</b></a></header>
+    <section class="dr-win" aria-labelledby="a1-w"><h3 class="dr-tab" id="a1-w"><span class="dr-tabno">№</span>Witaj</h3><div class="dr-hd"></div>
+      <div class="dr-panel"><div class="dr-grid r"><div>
+        <p class="dr-kick">Dobra robota. Z AI w środku.</p><h1 class="dr-hero">Praca dla ludzi, którzy dowożą z AI.</h1>
+        <p class="dr-p">Wyselekcjonowane role, w których AI jest częścią odpowiedzialności, decyzji i wyniku pracy — nie dopiskiem w employer brandingu.</p>
+        <div class="dr-row"><a class="dr-btn dr-primary" href="#a2">Zobacz oferty →</a><a class="dr-btn" href="#a1">Jak wybieramy role</a></div></div>
+        <div class="dr-ill" role="img" aria-label="Ilustracja: dwie osoby podają sobie kartkę">ilustracja ludzi (lokalny zasób, czarny kontur, beż)</div></div></div>
+      <div class="dr-foot">6 ofert · 3 firmy</div></section>
+    <div class="dr-grid three">
+      <section class="dr-win" aria-labelledby="a1-b"><h3 class="dr-tab" id="a1-b"><span class="dr-tabno">№ 01</span>Build</h3><div class="dr-hd"></div><div class="dr-panel"><p class="dr-h s">Build</p><p class="dr-m">Tworzysz modele i produkty AI.</p></div></section>
+      <section class="dr-win" aria-labelledby="a1-a"><h3 class="dr-tab" id="a1-a"><span class="dr-tabno">№ 02</span>Apply</h3><div class="dr-hd"></div><div class="dr-panel"><p class="dr-h s">Apply</p><p class="dr-m">Wdrażasz AI w codziennej pracy.</p></div></section>
+      <section class="dr-win" aria-labelledby="a1-l"><h3 class="dr-tab" id="a1-l"><span class="dr-tabno">№ 03</span>Lead</h3><div class="dr-hd"></div><div class="dr-panel"><p class="dr-h s">Lead</p><p class="dr-m">Wyznaczasz kierunek zespołom.</p></div></section>
+    </div>
+  </div>
+</section>
+
+<!-- ================= A2 listing ================= -->
+<section class="ex" id="a2">
+  <h2 class="ex-h">A2 · Lista ofert z filtrami</h2><p class="ex-r">/#/oferty · PUB-02</p>
+  <div class="dr-desk frame">
+    <header class="dr-menubar"><a class="dr-mb-l" href="#a1"><span class="dr-logo">DR</span>DoRoboty</a>
+      <nav aria-label="Główna"><ul class="dr-mb-m"><li><a class="dr-mi" href="#a2" aria-current="page"><i aria-hidden="true">▦</i>Oferty</a></li><li><a class="dr-mi" href="#a1"><i aria-hidden="true">?</i>Metodologia</a></li><li><a class="dr-mi" href="#a1"><i aria-hidden="true">⌂</i>Dla firm</a></li></ul></nav>
+      <a class="dr-person ghost" href="#a1"><span class="dr-av" aria-hidden="true">?</span>Wybierz osobę<b aria-hidden="true">▾</b></a></header>
+    <section class="dr-win" aria-labelledby="a2-s"><h1 class="dr-tab" id="a2-s"><span class="dr-tabno">№</span>Szukaj</h1><div class="dr-hd"></div>
+      <form class="dr-search" role="search" onsubmit="return false"><label class="vh" for="a2-q">Stanowisko, firma lub słowo kluczowe</label><input class="dr-inp" id="a2-q" placeholder="⌕ Stanowisko, firma lub słowo kluczowe"><label class="vh" for="a2-loc">Lokalizacja</label><input class="dr-inp sm" id="a2-loc" value="Cała Polska"><button class="dr-btn dr-primary">Szukaj</button></form>
+      <div class="dr-tabs" role="group" aria-label="Kategoria"><button type="button" aria-pressed="true">Wszystkie<span class="dr-cnt">6</span></button><button type="button" aria-pressed="false">Build · Twórz AI<span class="dr-cnt">2</span></button><button type="button" aria-pressed="false">Apply · Wdrażaj AI<span class="dr-cnt">2</span></button><button type="button" aria-pressed="false">Lead · Wyznaczaj kierunek<span class="dr-cnt">2</span></button></div><div style="height:8px"></div></section>
+    <div class="dr-grid l">
+      <section class="dr-win" aria-labelledby="a2-f"><h2 class="dr-tab" id="a2-f"><span class="dr-tabno">№</span>Po Twojemu</h2><div class="dr-hd"><button class="dr-close" type="button">wyczyść</button></div>
+        <div class="dr-panel"><fieldset style="border:0;margin:0;padding:0"><legend class="dr-flab">Tryb pracy</legend>
+          <label class="dr-check"><input type="checkbox">Stacjonarnie</label><label class="dr-check"><input type="checkbox" checked>Hybrydowo</label><label class="dr-check"><input type="checkbox">Zdalnie</label></fieldset>
+          <fieldset style="border:0;margin:0;padding:0"><legend class="dr-flab">Doświadczenie</legend>
+          <label class="dr-check"><input type="checkbox">Junior</label><label class="dr-check"><input type="checkbox">Mid</label><label class="dr-check"><input type="checkbox" checked>Senior</label><label class="dr-check"><input type="checkbox">Lead</label></fieldset></div></section>
+      <section class="dr-win" aria-labelledby="a2-o"><h2 class="dr-tab" id="a2-o"><span class="dr-tabno">№</span>Oferty pracy</h2><div class="dr-hd"></div>
+        <div class="dr-tabs" role="group" aria-label="Widok"><button type="button" aria-pressed="true">Lista</button><button type="button" aria-pressed="false">Mapa</button></div>
+        <div class="dr-panel nopad"><ul class="dr-list">
+          <li class="dr-li"><div class="dr-lead"><span class="dr-co" aria-hidden="true">B</span><div><span class="dr-cat">BrightLabs / Lead</span><p class="dr-h s"><a href="#a3">AI Product Manager</a></p><p class="dr-m">Warszawa · hybrydowo · senior</p></div></div><div class="rt"><span class="dr-stamp" title="28 września 2026">28.09</span><span class="dr-sal">22 000–29 000 zł</span></div></li>
+          <li class="dr-li"><div class="dr-lead"><span class="dr-co" aria-hidden="true">NH</span><div><span class="dr-cat">Northstar Health / Build</span><p class="dr-h s"><a href="#a3">Staff AI Engineer</a></p><p class="dr-m">Polska · zdalnie · lead · B2B</p></div></div><div class="rt"><span class="dr-stamp" title="25 września 2026">25.09</span><span class="dr-sal">30 000–39 000 zł</span></div></li>
+          <li class="dr-li"><div class="dr-lead"><span class="dr-co" aria-hidden="true">PS</span><div><span class="dr-cat">Plain Sight / Apply</span><p class="dr-h s"><a href="#a3">Senior Product Designer — AI</a></p><p class="dr-m">Wrocław, Warszawa · hybrydowo · senior</p></div></div><div class="rt"><span class="dr-stamp" title="20 września 2026">20.09</span><span class="dr-sal">18 000–24 000 zł</span></div></li>
+        </ul></div><div class="dr-foot">6 ofert · widok: lista</div></section>
+    </div>
+  </div>
+</section>
+
+<!-- ================= A3 detail ================= -->
+<section class="ex" id="a3">
+  <h2 class="ex-h">A3 · Oferta</h2><p class="ex-r">/#/oferty/ai-operations-specialist · PUB-06</p>
+  <div class="dr-desk frame">
+    <header class="dr-menubar"><a class="dr-mb-l" href="#a1"><span class="dr-logo">DR</span>DoRoboty</a>
+      <nav aria-label="Główna"><ul class="dr-mb-m"><li><a class="dr-mi" href="#a2" aria-current="page"><i aria-hidden="true">▦</i>Oferty</a></li><li><a class="dr-mi" href="#a1"><i aria-hidden="true">?</i>Metodologia</a></li><li><a class="dr-mi" href="#a1"><i aria-hidden="true">⌂</i>Dla firm</a></li></ul></nav>
+      <a class="dr-person ghost" href="#a1"><span class="dr-av" aria-hidden="true">?</span>Wybierz osobę<b aria-hidden="true">▾</b></a></header>
+    <div class="dr-grid r">
+      <section class="dr-win" aria-labelledby="a3-w"><p class="dr-tab" id="a3-w"><span class="dr-tabno">№</span>Oferta</p><div class="dr-hd"><a class="dr-close" href="#a2">wróć do ofert ✕</a></div>
+        <div class="dr-panel"><div class="dr-lead"><span class="dr-co" aria-hidden="true">B</span><div><p class="dr-h s"><a href="#a3">BrightLabs ↗</a></p><p class="dr-m">opublikowano <span class="dr-stamp">16.09.2026</span></p></div></div>
+          <h1 class="dr-hero2" style="margin-top:10px">AI Operations Specialist</h1><p class="dr-m">Warszawa · stacjonarnie · mid · <span class="dr-cat">Apply</span></p>
+          <p class="dr-p">Automatyzuj powtarzalne procesy i ucz zespół bezpiecznej pracy z AI.</p></div>
+        <div class="dr-tabs" role="tablist" aria-label="Sekcje oferty"><button type="button" role="tab" aria-selected="true">O roli</button><button type="button" role="tab" aria-selected="false">O firmie</button></div>
+        <div class="dr-panel" role="tabpanel"><p style="margin:0">W BrightLabs szukamy osoby do usprawniania pracy finansów i obsługi klienta. Będziesz blisko ludzi, którzy dziś ręcznie przepisują dane, sprawdzają załączniki i przekazują zgłoszenia.</p></div></section>
+      <section class="dr-win" aria-labelledby="a3-c"><h2 class="dr-tab" id="a3-c"><span class="dr-tabno">№</span>Warunki</h2><div class="dr-hd"></div>
+        <div class="dr-panel"><p class="dr-m">Wynagrodzenie</p><p class="dr-sal big" style="margin:2px 0">11 000–16 000 zł</p><p class="dr-m">umowa o pracę · brutto / mies.</p>
+          <dl class="dr-dl"><dt>Tryb pracy</dt><dd>Stacjonarnie</dd><dt>Lokalizacja</dt><dd>Warszawa</dd><dt>Doświadczenie</dt><dd>Mid</dd></dl>
+          <a class="dr-btn dr-primary block" href="#a4">Wybierz osobę i aplikuj</a><p class="dr-help">Prototyp: aplikacja zostaje w tym scenariuszu przeglądarki.</p></div></section>
+    </div>
+  </div>
+</section>
+
+<!-- ================= A4 apply ================= -->
+<section class="ex" id="a4">
+  <h2 class="ex-h">A4 · Aplikowanie: cztery pytania o projekt</h2><p class="ex-r">/#/aplikuj/ai-operations-specialist · CAN-09 · Anna Kowalska</p>
+  <div class="dr-desk frame">
+    <header class="dr-menubar"><a class="dr-mb-l" href="#a1"><span class="dr-logo">DR</span>DoRoboty</a>
+      <nav aria-label="Strefa kandydata"><ul class="dr-mb-m"><li><a class="dr-mi" href="#a2" aria-current="page"><i aria-hidden="true">▦</i>Oferty</a></li><li><a class="dr-mi" href="#a4"><i aria-hidden="true">☆</i>Zapisane</a></li><li><a class="dr-mi" href="#a5"><i aria-hidden="true">✉</i>Aplikacje</a></li><li><a class="dr-mi" href="#a4"><i aria-hidden="true">☺</i>Profil</a></li></ul></nav>
+      <button class="dr-person" type="button" aria-haspopup="menu"><span class="dr-av" aria-hidden="true">A</span>Anna Kowalska<b aria-hidden="true">▾</b></button></header>
+    <div class="dr-grid l">
+      <section class="dr-win" aria-labelledby="a4-o"><h2 class="dr-tab" id="a4-o"><span class="dr-tabno">№</span>Oferta</h2><div class="dr-hd"><a class="dr-close" href="#a3">wróć ✕</a></div>
+        <div class="dr-panel"><span class="dr-cat">BrightLabs / Apply</span><p class="dr-h s">AI Operations Specialist</p><p class="dr-m">Warszawa</p><p class="dr-sal" style="margin-top:6px">11 000–16 000 zł</p><p class="dr-m">umowa o pracę</p>
+          <dl class="dr-dl"><dt>Tryb</dt><dd>Stacjonarnie</dd><dt>Poziom</dt><dd>Mid</dd></dl></div></section>
+      <section class="dr-win" aria-labelledby="a4-t"><h1 class="dr-tab" id="a4-t"><span class="dr-tabno">№</span>Twoja aplikacja</h1><div class="dr-hd"></div>
+        <form class="dr-panel" onsubmit="return false"><p class="dr-m">Aplikujesz jako <strong>Anna Kowalska</strong>.</p>
+          <p class="dr-lab">Twoje CV</p><div class="dr-file">▤ anna-kowalska-cv-v1.pdf<div class="dr-row"><a class="dr-btn sm" href="#a4">Otwórz</a><a class="dr-btn sm" href="#a4">Pobierz</a></div></div>
+          <p class="dr-qn">Pytanie 1 z 4</p><label class="dr-qt" for="a4-q1" style="display:block">Czego dotyczył projekt lub inicjatywa?</label>
+          <textarea class="dr-field" id="a4-q1" rows="3">Automatyzacja obiegu faktur w firmie logistycznej: księgowość ręcznie przepisywała dane z PDF-ów.</textarea>
+          <fieldset class="dr-chips"><legend class="dr-flab">Wielkość firmy</legend><button class="dr-chip" type="button" aria-pressed="false">do 20 osób</button><button class="dr-chip" type="button" aria-pressed="true">21–200</button><button class="dr-chip" type="button" aria-pressed="false">201–1000</button><button class="dr-chip" type="button" aria-pressed="false">ponad 1000</button><button class="dr-chip" type="button" aria-pressed="false">nie dotyczy</button></fieldset>
+          <fieldset class="dr-chips"><legend class="dr-flab">Jak długo trwał projekt</legend><button class="dr-chip" type="button" aria-pressed="false">do miesiąca</button><button class="dr-chip" type="button" aria-pressed="true">1–3 mies.</button><button class="dr-chip" type="button" aria-pressed="false">3–6 mies.</button><button class="dr-chip" type="button" aria-pressed="false">ponad 6 mies.</button></fieldset>
+          <p class="dr-qn">Pytanie 2 z 4</p><label class="dr-qt" for="a4-q2" style="display:block">Co było Twoją własną pracą?</label>
+          <textarea class="dr-field" id="a4-q2" rows="2" placeholder="Np. „zbudowałam skrypt”, „wdrożyłam u klienta”." aria-describedby="a4-h2"></textarea><p class="dr-help" id="a4-h2">Opisz konkretne czynności. Wystarczą 1–2 zdania.</p>
+          <p class="dr-qn">Tak zobaczy to rekruter</p><div class="dr-preview">Kontekst: automatyzacja obiegu faktur · firma 21–200 osób · 1–3 mies.</div>
+          <label class="dr-check" style="margin-top:10px"><input type="checkbox" checked>Sprawdziłam odpowiedzi i zgadzam się na wysłanie aplikacji.</label>
+          <div class="dr-row end"><button class="dr-btn" type="button">Zapisz szkic</button><button class="dr-btn dr-primary" type="submit">Wyślij aplikację</button></div></form>
+        <div class="dr-foot">szkic zapisany w tej przeglądarce</div></section>
+    </div>
+  </div>
+</section>
+
+<!-- ================= A5 my applications ================= -->
+<section class="ex" id="a5">
+  <h2 class="ex-h">A5 · Moje aplikacje</h2><p class="ex-r">/#/app/aplikacje · CAN-14 · Anna Kowalska</p>
+  <div class="dr-desk frame">
+    <header class="dr-menubar"><a class="dr-mb-l" href="#a1"><span class="dr-logo">DR</span>DoRoboty</a>
+      <nav aria-label="Strefa kandydata"><ul class="dr-mb-m"><li><a class="dr-mi" href="#a2"><i aria-hidden="true">▦</i>Oferty</a></li><li><a class="dr-mi" href="#a5"><i aria-hidden="true">☆</i>Zapisane</a></li><li><a class="dr-mi" href="#a5" aria-current="page"><i aria-hidden="true">✉</i>Aplikacje</a></li><li><a class="dr-mi" href="#a5"><i aria-hidden="true">☺</i>Profil</a></li></ul></nav>
+      <button class="dr-person" type="button" aria-haspopup="menu"><span class="dr-av" aria-hidden="true">A</span>Anna Kowalska<b aria-hidden="true">▾</b></button></header>
+    <section class="dr-win" aria-labelledby="a5-w"><h1 class="dr-tab" id="a5-w"><span class="dr-tabno">№</span>Moje aplikacje</h1><div class="dr-hd"></div>
+      <div class="dr-search"><label class="vh" for="a5-q">Szukaj oferty</label><input class="dr-inp" id="a5-q" placeholder="⌕ Szukaj oferty"></div>
+      <div class="dr-panel"><div class="dr-empty"><div class="dr-ill" role="img" aria-label="Ilustracja: pusta teczka">mała ilustracja: pusta teczka</div><p class="dr-h s">Brak aplikacji spełniających kryteria.</p><p class="dr-m">Gdy wyślesz aplikację, pojawi się tu z datą wpływu i etapem.</p><a class="dr-btn dr-primary" href="#a2">Przeglądaj oferty</a></div></div>
+      <div class="dr-foot">0 wysłanych</div></section>
+  </div>
+</section>
+
+<!-- ================= A6 candidates ================= -->
+<section class="ex" id="a6">
+  <h2 class="ex-h">A6 · Kandydaci</h2><p class="ex-r">/#/app/kandydaci · EMP-07 · Karolina Wiśniewska, BrightLabs</p>
+  <div class="dr-desk frame">
+    <header class="dr-menubar"><a class="dr-mb-l" href="#a1"><span class="dr-logo">DR</span>DoRoboty</a>
+      <nav aria-label="Strefa pracodawcy"><ul class="dr-mb-m"><li><a class="dr-mi" href="#a6"><i aria-hidden="true">◫</i>Przegląd</a></li><li><a class="dr-mi" href="#a6"><i aria-hidden="true">▤</i>Moje oferty</a></li><li><a class="dr-mi" href="#a6" aria-current="page"><i aria-hidden="true">☺</i>Kandydaci</a></li><li><a class="dr-mi" href="#a6"><i aria-hidden="true">⌂</i>Organizacja</a></li></ul></nav>
+      <button class="dr-person" type="button" aria-haspopup="menu"><span class="dr-av" aria-hidden="true">K</span>Karolina · BrightLabs<b aria-hidden="true">▾</b></button></header>
+    <section class="dr-win" aria-labelledby="a6-w"><h1 class="dr-tab" id="a6-w"><span class="dr-tabno">№</span>Kandydaci</h1><div class="dr-hd"></div>
+      <div class="dr-search"><label class="vh" for="a6-q">Szukaj kandydata lub oferty</label><input class="dr-inp" id="a6-q" placeholder="⌕ Szukaj kandydata lub oferty"></div>
+      <div class="dr-panel nopad"><ul class="dr-list"><li class="dr-li"><div><p class="dr-h s"><a href="#a7">Marek Nowak</a></p><p class="dr-m">AI Product Manager · <span class="dr-badge">● Aplikacja wysłana</span></p><p class="dr-m" style="margin-top:4px">Doświadczenie w produktach B2B i automatyzacji obsługi. Podczas rozmowy warto doprecyzować zakres samodzielnych decyzji.</p></div>
+        <div class="rt"><span class="dr-ms ms-mid">◐ Match 72%</span><span class="dr-stamp">wpłynęło 02.11</span></div></li></ul></div>
+      <div class="dr-foot">1 kandydat</div></section>
+  </div>
+</section>
+
+<!-- ================= A7 decision ================= -->
+<section class="ex" id="a7">
+  <h2 class="ex-h">A7 · Kandydat: decyzja człowieka</h2><p class="ex-r">/#/app/kandydaci/:id · EMP-08/09</p>
+  <div class="dr-desk frame">
+    <header class="dr-menubar"><a class="dr-mb-l" href="#a1"><span class="dr-logo">DR</span>DoRoboty</a>
+      <nav aria-label="Strefa pracodawcy"><ul class="dr-mb-m"><li><a class="dr-mi" href="#a6"><i aria-hidden="true">◫</i>Przegląd</a></li><li><a class="dr-mi" href="#a6"><i aria-hidden="true">▤</i>Moje oferty</a></li><li><a class="dr-mi" href="#a6" aria-current="page"><i aria-hidden="true">☺</i>Kandydaci</a></li><li><a class="dr-mi" href="#a6"><i aria-hidden="true">⌂</i>Organizacja</a></li></ul></nav>
+      <button class="dr-person" type="button" aria-haspopup="menu"><span class="dr-av" aria-hidden="true">K</span>Karolina · BrightLabs<b aria-hidden="true">▾</b></button></header>
+    <nav class="dr-crumb" aria-label="Okruszki"><a href="#a6">← Kandydaci</a> / Marek Nowak</nav>
+    <div class="dr-grid l">
+      <section class="dr-win" aria-labelledby="a7-h"><h2 class="dr-tab" id="a7-h"><span class="dr-tabno">№</span>Historia</h2><div class="dr-hd"></div>
+        <div class="dr-panel"><ol class="dr-tl"><li><strong>Aplikacja wysłana</strong><br><span class="dr-stamp">02.11.2026 10:00</span></li><li class="next">Następny krok wybiera rekruterka</li></ol>
+          <p class="dr-lab">Podsumowanie</p><p class="dr-m">Doświadczenie w produktach B2B i automatyzacji obsługi.</p></div></section>
+      <section class="dr-win" aria-labelledby="a7-m"><h1 class="dr-tab" id="a7-m"><span class="dr-tabno">№</span>Marek Nowak</h1><div class="dr-hd"></div>
+        <div class="dr-panel"><p class="dr-m">AI Product Manager · BrightLabs · <span class="dr-ms ms-mid">◐ Match 72%</span></p></div>
+        <div class="dr-tabs" role="tablist" aria-label="Materiały kandydata"><button type="button" role="tab" aria-selected="true">Projekt</button><button type="button" role="tab" aria-selected="false">CV</button></div>
+        <div class="dr-panel" role="tabpanel"><p class="dr-lab" style="margin-top:0">Tekst aplikacji</p>
+          <div class="dr-field ro">Pracowałem nad automatyzacją obsługi zgłoszeń. Poprowadziłem badania z użytkownikami i wdrożenie, które skróciło czas odpowiedzi o 25%.</div>
+          <label class="dr-lab" for="a7-n">Notatka rekrutacyjna <span class="dr-m">(widzi tylko pracodawca)</span></label>
+          <textarea class="dr-field" id="a7-n" rows="2">Dopytać o zakres samodzielnych decyzji.</textarea>
+          <div class="dr-row end"><button class="dr-btn dr-danger" type="button">Zakończ proces</button><button class="dr-btn dr-primary" type="button">Do przeglądu</button></div></div>
+        <div class="dr-foot">etap: Aplikacja wysłana</div></section>
+    </div>
+  </div>
+</section>
+
+<!-- ================= A8 phone ================= -->
+<section class="ex" id="a8">
+  <h2 class="ex-h">A8 · Lista ofert na telefonie</h2><p class="ex-r">/#/oferty · 360–390 px · gość</p>
+  <div class="dr-desk frame phone">
+    <header class="dr-menubar"><a class="dr-mb-l" href="#a1"><span class="dr-logo">DR</span>DoRoboty</a>
+      <a class="dr-person ghost" href="#a1"><span class="dr-av" aria-hidden="true">?</span>Wybierz osobę<b aria-hidden="true">▾</b></a></header>
+    <section class="dr-win" aria-labelledby="a8-w"><h1 class="dr-tab" id="a8-w"><span class="dr-tabno">№</span>Oferty</h1><div class="dr-hd"></div>
+      <form class="dr-search" role="search" onsubmit="return false"><label class="vh" for="a8-q">Stanowisko, firma</label><input class="dr-inp" id="a8-q" placeholder="⌕ Stanowisko, firma…"><button class="dr-btn dr-primary sm">Szukaj</button></form>
+      <div class="dr-tabs" role="group" aria-label="Kategoria"><button type="button" aria-pressed="true">Wszystkie<span class="dr-cnt">6</span></button><button type="button" aria-pressed="false">Build<span class="dr-cnt">2</span></button><button type="button" aria-pressed="false">Apply<span class="dr-cnt">2</span></button><button type="button" aria-pressed="false">Lead<span class="dr-cnt">2</span></button><button type="button" aria-haspopup="dialog">⚙ Filtry</button></div><div style="height:8px"></div>
+      <div class="dr-panel nopad"><ul class="dr-list">
+        <li class="dr-li"><div class="dr-lead"><span class="dr-co" aria-hidden="true">B</span><div><span class="dr-cat">BrightLabs / Lead</span><p class="dr-h s"><a href="#a3">AI Product Manager</a></p><p class="dr-m">Warszawa · hybrydowo · senior</p></div></div><div class="rt"><span class="dr-stamp">28.09</span><span class="dr-sal">22 000–29 000 zł</span></div></li>
+        <li class="dr-li"><div class="dr-lead"><span class="dr-co" aria-hidden="true">PS</span><div><span class="dr-cat">Plain Sight / Build</span><p class="dr-h s"><a href="#a3">Machine Learning Engineer</a></p><p class="dr-m">Wrocław · hybrydowo · mid · B2B</p></div></div><div class="rt"><span class="dr-stamp">08.09</span><span class="dr-sal">19 000–26 000 zł</span></div></li>
+      </ul></div><div class="dr-foot">6 ofert</div></section>
+    <nav class="dr-dock" aria-label="Nawigacja"><a href="#a8" aria-current="page"><i aria-hidden="true">▦</i>Oferty</a><a href="#a1"><i aria-hidden="true">?</i>Metodologia</a><a href="#a1"><i aria-hidden="true">⌂</i>Dla firm</a><a href="#a1"><i aria-hidden="true">☺</i>Osoba</a></nav>
+  </div>
+</section>
+</div>
+</body>
+</html>

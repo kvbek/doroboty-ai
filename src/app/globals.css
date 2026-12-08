@@ -3,12 +3,13 @@
 @import "shadcn/tailwind.css";
 @import "../../tokens.css";
 @import "./workspace.css";
-@import "./poster-people.css";
+@import "./host-shared.css";
 @import "./marketplace.css";
 @import "./records.css";
 @import "./application.css";
 @import "./choice-group.css";
 @import "./interactions.css";
+@import "./k1.css";
 
 @theme inline {
   --color-background: var(--background);

@@ -1,10 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { Link, NavLink, Outlet, useLocation } from "react-router";
+import { Link, Outlet, useLocation } from "react-router";
 import {
-  Menu,
-  ArrowUpRight,
   LogOut,
-  X,
   BriefcaseBusiness,
   UserRound,
   Bookmark,
@@ -13,18 +10,14 @@ import {
   Building2,
   Settings,
   LayoutDashboard,
+  CircleHelp,
+  type LucideIcon,
 } from "lucide-react";
 import { BrandMark } from "@/features/public/brand-mark";
-import { Button, buttonVariants } from "@/components/ui/button";
-import { currentPerson } from "./model";
+import { buttonVariants } from "@/components/ui/button";
+import { Window } from "@/components/window";
+import { currentPerson, type Person } from "./model";
 import { usePrototype } from "./store";
-import { cn } from "@/lib/utils";
-const navigation = [
-  { to: "/oferty", label: "Oferty" },
-  { to: "/metodologia", label: "Metodologia" },
-  { to: "/auth/sign-in?audience=employer&next=/app/oferty", label: "Dla firm" },
-];
-
 export function Notice({ children }: { children: ReactNode }) {
   return (
     <div role="status" className="prototype-notice">
@@ -32,6 +25,7 @@ export function Notice({ children }: { children: ReactNode }) {
     </div>
   );
 }
+/** Page heading inside a K1 window, with an optional action on the right. */
 export function PageTitle({ children, action }: { children: ReactNode; action?: ReactNode }) {
   return (
     <div className="page-heading">
@@ -40,38 +34,187 @@ export function PageTitle({ children, action }: { children: ReactNode; action?: 
     </div>
   );
 }
-export function Empty({ children }: { children: ReactNode }) {
-  return <div className="prototype-panel">{children}</div>;
+/** Empty or blocked state: one window with a sentence and a next-step key. */
+export function Empty({ children, title = "Pusto" }: { children: ReactNode; title?: string }) {
+  return (
+    <Window title={title} className="k1-narrow">
+      {children}
+    </Window>
+  );
 }
 export function NotFound() {
   return (
-    <section className="prototype-section">
+    <Window title="Błąd 404" className="k1-narrow">
       <h1>Nie znaleziono strony</h1>
-      <p className="my-5">Ten adres nie prowadzi do dostępnej oferty lub aplikacji.</p>
+      <p className="my-4">Ten adres nie prowadzi do dostępnej oferty lub aplikacji.</p>
       <Link className={buttonVariants()} to="/oferty">
         Wróć do ofert
       </Link>
-    </section>
+    </Window>
   );
 }
-const candidateNav = [
-  ["/app", "Przegląd", LayoutDashboard],
-  ["/app/profil", "Profil", UserRound],
-  ["/app/zapisane", "Zapisane oferty", Bookmark],
-  ["/app/aplikacje", "Moje aplikacje", FileText],
-] as const;
-const employerNav = [
-  ["/app", "Przegląd", LayoutDashboard],
-  ["/app/oferty", "Moje oferty", BriefcaseBusiness],
-  ["/app/kandydaci", "Kandydaci", Users],
-  ["/app/organizacja", "Organizacja", Building2],
-] as const;
+type Destination = { to: string; label: string; icon: LucideIcon; end?: boolean };
+
+const guestKeys: Destination[] = [
+  { to: "/oferty", label: "Oferty", icon: BriefcaseBusiness },
+  { to: "/metodologia", label: "Metodologia", icon: CircleHelp },
+  { to: "/auth/sign-in?audience=employer&next=/app/oferty", label: "Dla firm", icon: Building2 },
+];
+const candidateKeys: Destination[] = [
+  { to: "/oferty", label: "Oferty", icon: BriefcaseBusiness },
+  { to: "/app/zapisane", label: "Zapisane", icon: Bookmark },
+  { to: "/app/aplikacje", label: "Aplikacje", icon: FileText },
+  { to: "/app/profil", label: "Profil", icon: UserRound },
+];
+const employerKeys: Destination[] = [
+  { to: "/app", label: "Przegląd", icon: LayoutDashboard, end: true },
+  { to: "/app/oferty", label: "Moje oferty", icon: BriefcaseBusiness },
+  { to: "/app/kandydaci", label: "Kandydaci", icon: Users },
+  { to: "/app/organizacja", label: "Organizacja", icon: Building2 },
+];
+const operatorKeys: Destination[] = [
+  { to: "/app/case", label: "Case study", icon: FileText },
+  { to: "/oferty", label: "Oferty", icon: BriefcaseBusiness },
+  { to: "/app/settings", label: "Ustawienia", icon: Settings },
+];
+
+/** Secondary destinations live in the person menu (▾), not in the menubar or dock. */
+function personMenu(role: "candidate" | "employer" | "operator"): Destination[] {
+  const settings = { to: "/app/settings", label: "Ustawienia", icon: Settings };
+  const change = { to: "/auth/sign-in", label: "Zmień osobę", icon: LogOut };
+  if (role === "candidate")
+    return [
+      { to: "/app", label: "Przegląd", icon: LayoutDashboard, end: true },
+      { to: "/metodologia", label: "Metodologia", icon: CircleHelp },
+      guestKeys[2],
+      settings,
+      change,
+    ];
+  if (role === "employer")
+    return [
+      { to: "/oferty", label: "Wszystkie oferty", icon: BriefcaseBusiness },
+      { to: "/metodologia", label: "Metodologia", icon: CircleHelp },
+      settings,
+      change,
+    ];
+  return [{ to: "/metodologia", label: "Metodologia", icon: CircleHelp }, change];
+}
+
+function useIsCurrent() {
+  const { pathname, search } = useLocation();
+  return (destination: Destination) => {
+    const [path, query = ""] = destination.to.split("?");
+    if (path === "/auth/sign-in") {
+      const audience = new URLSearchParams(search).get("audience");
+      const wanted = new URLSearchParams(query).get("audience");
+      return (
+        pathname === path &&
+        (wanted === "employer" ? audience === "employer" : audience !== "employer")
+      );
+    }
+    if (destination.end || path === "/app") return pathname === path;
+    return pathname === path || pathname.startsWith(`${path}/`);
+  };
+}
+
+function KeyLink({
+  destination,
+  className,
+  onClick,
+}: {
+  destination: Destination;
+  className: string;
+  onClick?: () => void;
+}) {
+  const isCurrent = useIsCurrent();
+  const Icon = destination.icon;
+  return (
+    <Link
+      className={className}
+      to={destination.to}
+      aria-current={isCurrent(destination) ? "page" : undefined}
+      onClick={onClick}
+    >
+      <Icon aria-hidden="true" />
+      <span>{destination.label}</span>
+    </Link>
+  );
+}
+
+function PersonMenu({ person }: { person: Person }) {
+  const [open, setOpen] = useState(false);
+  const { pathname, search } = useLocation();
+  const root = useRef<HTMLDivElement>(null);
+  const button = useRef<HTMLButtonElement>(null);
+  const [routeKey, setRouteKey] = useState(pathname + search);
+  if (routeKey !== pathname + search) {
+    setRouteKey(pathname + search);
+    setOpen(false);
+  }
+  useEffect(() => {
+    if (!open) return;
+    const close = (event: PointerEvent) => {
+      if (!root.current?.contains(event.target as Node)) setOpen(false);
+    };
+    document.addEventListener("pointerdown", close);
+    return () => document.removeEventListener("pointerdown", close);
+  }, [open]);
+  const role =
+    person.role === "employer" ? "employer" : person.role === "operator" ? "operator" : "candidate";
+  const zone =
+    role === "candidate"
+      ? "Strefa kandydata"
+      : role === "employer"
+        ? "Strefa pracodawcy"
+        : "Case study";
+  return (
+    <div
+      className="k1-person-wrap"
+      ref={root}
+      onKeyDown={(event) => {
+        if (event.key === "Escape" && open) {
+          setOpen(false);
+          button.current?.focus();
+        }
+      }}
+    >
+      <button
+        ref={button}
+        type="button"
+        className="k1-person"
+        aria-label={`${person.name}, otwórz menu`}
+        aria-expanded={open}
+        aria-controls="person-menu"
+        onClick={() => setOpen(!open)}
+      >
+        <span className="k1-av" aria-hidden="true">
+          {person.name[0]}
+        </span>
+        <span className="k1-person-name">{person.name}</span>
+        <b aria-hidden="true">▾</b>
+      </button>
+      <div id="person-menu" className="k1-person-menu" hidden={!open}>
+        <p className="k1-person-head">
+          <span className="k1-kick">{zone}</span>
+          <strong>{person.name}</strong>
+          <span>{person.headline}</span>
+        </p>
+        <ul>
+          {personMenu(role).map((destination) => (
+            <li key={destination.to}>
+              <KeyLink destination={destination} className="k1-menu-item" />
+            </li>
+          ))}
+        </ul>
+      </div>
+    </div>
+  );
+}
+
 export function Shell() {
   const { state, issue, error, clearError } = usePrototype();
   const person = currentPerson(state);
   const { pathname } = useLocation();
-  const workspace = pathname.startsWith("/app") && person;
-  const [menuAt, setMenuAt] = useState<string | null>(null);
   const main = useRef<HTMLElement>(null);
   const lastPath = useRef(pathname);
   useEffect(() => {
@@ -82,36 +225,19 @@ export function Shell() {
       lastPath.current = pathname;
     }
   }, [pathname, clearError]);
-  const nav =
+  const keys =
     person?.role === "employer"
-      ? employerNav
+      ? employerKeys
       : person?.role === "operator"
-        ? [["/app/case", "Materiały case study", FileText] as const]
-        : candidateNav;
-  const content = (
-    <>
-      <>
-        {issue && (
-          <Notice>
-            {issue}{" "}
-            <Link className="underline" to="/app/settings">
-              Ustawienia danych
-            </Link>
-          </Notice>
-        )}
-      </>
-      {error && (
-        <p className="prototype-error" role="alert">
-          {error}
-        </p>
-      )}
-      <div key={`${state.activePersonId}:${pathname}`}>
-        <Outlet />
-      </div>
-    </>
-  );
+        ? operatorKeys
+        : person
+          ? candidateKeys
+          : guestKeys;
+  const dock = person
+    ? keys
+    : [...guestKeys, { to: "/auth/sign-in?audience=candidate", label: "Osoba", icon: UserRound }];
   return (
-    <div className="min-h-dvh bg-background text-foreground">
+    <div className="k1-desk">
       <a
         href="#main"
         className="skip-link"
@@ -122,195 +248,66 @@ export function Shell() {
       >
         Przejdź do treści
       </a>
-      {workspace ? (
-        <div className="app-frame">
-          <div className="mobile-header">
-            <Link to="/" className="brand">
-              <BrandMark />
-              DoRoboty.ai
-            </Link>
-            <Button
-              aria-label={menuAt === pathname ? "Zamknij menu" : "Otwórz menu"}
-              aria-expanded={menuAt === pathname}
-              aria-controls="workspace-nav"
-              variant="ghost"
-              size="icon"
-              onClick={() => setMenuAt(menuAt === pathname ? null : pathname)}
-            >
-              {menuAt === pathname ? <X /> : <Menu />}
-            </Button>
-          </div>
-          <aside
-            className={`sidebar ${menuAt === pathname ? "sidebar-open" : ""}`}
-            onKeyDown={(e) => {
-              if (e.key === "Escape") setMenuAt(null);
-            }}
-          >
-            <Link className="brand" to="/">
-              <BrandMark />
-              DoRoboty.ai
-            </Link>
-            <div className="workspace-label">
-              <span className="workspace-avatar">{person.name[0]}</span>
-              <div>
-                <strong>{person.name}</strong>
-                <span>{person.headline}</span>
-              </div>
-            </div>
-            <nav id="workspace-nav" aria-label="Panel użytkownika">
-              {nav.map(([to, label, Icon]) => (
-                <NavLink
-                  end={to === "/app"}
-                  key={to}
-                  to={to}
-                  onClick={() => setMenuAt(null)}
-                  className={({ isActive }) => `nav-link ${isActive ? "nav-active" : ""}`}
-                >
-                  <Icon className="size-4" />
-                  {label}
-                </NavLink>
-              ))}
-              <NavLink
-                to="/app/settings"
-                onClick={() => setMenuAt(null)}
-                className={({ isActive }) => `nav-link ${isActive ? "nav-active" : ""}`}
-              >
-                <Settings className="size-4" />
-                Ustawienia
-              </NavLink>
-              <Link className="nav-link" to="/oferty">
-                Wszystkie oferty
-              </Link>
-              <Link className="nav-link" to="/auth/sign-in">
-                Zmień osobę
-              </Link>
-            </nav>
-          </aside>
-          <div className="workspace">
-            <div className="topbar">
-              <span>
-                {person.role === "candidate"
-                  ? "Strefa kandydata"
-                  : person.role === "employer"
-                    ? "Strefa pracodawcy"
-                    : "Case study"}
+      <header className="k1-menubar">
+        <Link className="k1-mb-brand" to="/" aria-label="DoRoboty.ai — strona główna">
+          <BrandMark />
+          <span>DoRoboty.ai</span>
+        </Link>
+        <nav aria-label="Główna nawigacja" className="k1-mb-nav">
+          <ul className="k1-mb-keys">
+            {keys.map((destination) => (
+              <li key={destination.to}>
+                <KeyLink destination={destination} className="k1-mi" />
+              </li>
+            ))}
+          </ul>
+          {person ? (
+            <PersonMenu person={person} />
+          ) : (
+            <Link className="k1-person k1-person-ghost" to="/auth/sign-in?audience=candidate">
+              <span className="k1-av" aria-hidden="true">
+                ?
               </span>
-              <Link to="/auth/sign-in">{person.name}</Link>
-            </div>
-            <main id="main" ref={main} tabIndex={-1} className="main-content outline-none">
-              {content}
-            </main>
-          </div>
+              <span>Wybierz osobę</span>
+            </Link>
+          )}
+        </nav>
+      </header>
+      <main id="main" ref={main} tabIndex={-1} className="k1-main outline-none">
+        {issue && (
+          <Notice>
+            {issue}{" "}
+            <Link className="underline" to="/app/settings">
+              Ustawienia danych
+            </Link>
+          </Notice>
+        )}
+        {error && (
+          <p className="prototype-error" role="alert">
+            {error}
+          </p>
+        )}
+        <div key={`${state.activePersonId}:${pathname}`}>
+          <Outlet />
         </div>
-      ) : (
-        <>
-          <header className="bg-background/95 shadow-[var(--gui-divider-bottom-shadow)] backdrop-blur supports-[backdrop-filter]:bg-background/80">
-            <div className="mx-auto flex h-16 max-w-[1360px] items-center justify-between gap-4 px-5 lg:px-8">
-              <Link
-                className="flex items-center gap-2.5 text-base font-semibold tracking-[var(--gui-tracking-s)]"
-                to="/"
-                aria-label="DoRoboty.ai — strona główna"
-              >
-                <BrandMark />
-                <span>DoRoboty.ai</span>
-              </Link>
-              <nav aria-label="Główna nawigacja" className="flex items-center gap-2 sm:gap-5">
-                {navigation.map((item) => (
-                  <Link
-                    key={item.to}
-                    className="hidden text-sm font-medium text-muted-foreground transition-colors hover:text-foreground md:inline"
-                    to={item.to}
-                  >
-                    {item.label}
-                  </Link>
-                ))}
-                {person ? (
-                  <div className="flex items-center gap-[var(--gui-space-xs)] sm:gap-[var(--gui-space-m)]">
-                    {person.role === "candidate" && (
-                      <>
-                        <Link
-                          className="hidden text-sm font-medium text-muted-foreground md:inline"
-                          to="/app/aplikacje"
-                        >
-                          Aplikacje
-                        </Link>
-                        <Link
-                          className="hidden text-sm font-medium text-muted-foreground md:inline"
-                          to="/app/profil"
-                        >
-                          Profil
-                        </Link>
-                      </>
-                    )}
-                    <Link
-                      to="/app"
-                      className={cn(
-                        buttonVariants({ variant: "outline", size: "lg" }),
-                        "text-sm font-medium max-sm:min-h-10 max-sm:px-[var(--gui-space-xs)] max-sm:text-sm",
-                      )}
-                    >
-                      Moje konto
-                    </Link>
-                    <Link
-                      className={cn(
-                        buttonVariants({ variant: "ghost", size: "icon" }),
-                        "hidden md:inline-flex",
-                      )}
-                      to="/auth/sign-in"
-                      aria-label="Zmień osobę"
-                      title="Zmień osobę"
-                    >
-                      <LogOut aria-hidden="true" />
-                    </Link>
-                  </div>
-                ) : (
-                  <>
-                    <Link
-                      to="/auth/sign-in?audience=candidate"
-                      className={cn(
-                        buttonVariants({ variant: "outline", size: "lg" }),
-                        "text-sm font-medium max-sm:min-h-10 max-sm:px-[var(--gui-space-xs)] max-sm:text-sm",
-                      )}
-                    >
-                      Wybierz osobę
-                    </Link>
-                  </>
-                )}
-              </nav>
-            </div>
-          </header>
-          <main id="main" ref={main} tabIndex={-1} className="outline-none">
-            {content}
-          </main>
-          <footer className="bg-muted/40 text-foreground shadow-[var(--gui-divider-top-shadow)]">
-            <div className="mx-auto grid max-w-[1360px] gap-10 px-5 py-12 sm:grid-cols-2 lg:px-8">
-              <div>
-                <p className="text-base font-semibold">DoRoboty.ai</p>
-                <p className="mt-3 max-w-lg text-sm leading-relaxed text-muted-foreground">
-                  Praca dla ludzi, którzy potrafią z AI zbudować coś wartościowego — nie tylko
-                  wpisać je do CV.
-                </p>
-              </div>
-              <nav
-                aria-label="Stopka"
-                className="flex flex-wrap content-start gap-x-6 gap-y-3 text-sm text-muted-foreground sm:justify-end"
-              >
-                <Link to="/oferty">Oferty</Link>
-                <Link to="/metodologia">Metodologia</Link>
-                <Link to="/polityka-prywatnosci">Prywatność</Link>
-                <Link className="inline-flex items-center gap-1" to="/auth/sign-in">
-                  Strefa case <ArrowUpRight className="size-4" />
-                </Link>
-              </nav>
-            </div>
-            <div className="px-5 py-4 text-xs text-muted-foreground shadow-[var(--gui-divider-top-shadow)] lg:px-8">
-              <div className="mx-auto max-w-[1360px]">
-                © {new Date().getFullYear()} DoRoboty.ai — od Superhero.tech
-              </div>
-            </div>
-          </footer>
-        </>
-      )}
+      </main>
+      <footer className="k1-footer">
+        <p>
+          <strong>DoRoboty.ai</strong> · praca dla ludzi, którzy potrafią z AI zbudować coś
+          wartościowego · © {new Date().getFullYear()} od Superhero.tech
+        </p>
+        <nav aria-label="Stopka">
+          <Link to="/oferty">Oferty</Link>
+          <Link to="/metodologia">Metodologia</Link>
+          <Link to="/polityka-prywatnosci">Prywatność</Link>
+          <Link to="/auth/sign-in">Strefa case</Link>
+        </nav>
+      </footer>
+      <nav className="k1-dock" aria-label="Nawigacja na telefonie">
+        {dock.map((destination) => (
+          <KeyLink key={destination.to} destination={destination} className="k1-dock-item" />
+        ))}
+      </nav>
     </div>
   );
 }
