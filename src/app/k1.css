@@ -301,6 +301,10 @@ summary:focus-visible,
   display: none;
 }
 @media (max-width: 760px) {
+  /* Focused or scrolled-to fields stop above the fixed dock instead of under it. */
+  html {
+    scroll-padding-bottom: 96px;
+  }
   .k1-mb-keys {
     display: none;
   }

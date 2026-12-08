@@ -17,7 +17,7 @@ const base: ProjectDescription = {
   ownWork: "Przygotowanie promptów i prezentacji dla zarządu",
   role: "advisor",
   ownership: "Implementację wykonał drugi zespół.",
-  effectType: "not_measured",
+  effectTypes: ["not_measured"],
   effect: "Nie wiem, czy usługa trafiła do codziennej pracy",
 };
 
@@ -37,8 +37,20 @@ describe("plain-text composition of the Opis projektu", () => {
   });
   it("prefixes the free-text effect with its type", () => {
     expect(
-      composeApplicationText({ ...base, effectType: "time", effect: "10 min → 3 min" }),
+      composeApplicationText({ ...base, effectTypes: ["time"], effect: "10 min → 3 min" }),
     ).toMatch(/Oszczędność czasu: 10 min → 3 min\.$/);
+  });
+  it("joins several effect types in option order", () => {
+    expect(
+      composeApplicationText({
+        ...base,
+        effectTypes: ["time", "quality"],
+        effect: "10 min → 3 min",
+      }),
+    ).toMatch(/Oszczędność czasu, jakość: 10 min → 3 min\.$/);
+  });
+  it("ends with the type alone when the effect was not measured and not described", () => {
+    expect(composeApplicationText({ ...base, effect: undefined })).toMatch(/Nie mierzyliśmy\.$/);
   });
   it("never includes the question 1 choices", () => {
     const text = composeApplicationText(base);
@@ -57,11 +69,26 @@ describe("Opis projektu schema", () => {
     const parsed = projectDescriptionSchema.parse(base);
     expect(parsed.context).toBe("W banku zespół zgodności przeglądał umowy");
   });
-  it("requires a free-text effect of at least 3 characters for every effect type", () => {
-    expect(projectDescriptionSchema.safeParse({ ...base, effect: "ab" }).success).toBe(false);
+  it("requires a free-text effect of at least 3 characters unless the effect was not measured", () => {
+    const money = { ...base, effectTypes: ["money" as const] };
+    expect(projectDescriptionSchema.safeParse({ ...money, effect: "ab" }).success).toBe(false);
+    expect(projectDescriptionSchema.safeParse({ ...money, effect: undefined }).success).toBe(false);
+    expect(projectDescriptionSchema.safeParse({ ...money, effect: "-20%" }).success).toBe(true);
+    expect(projectDescriptionSchema.safeParse({ ...base, effect: undefined }).success).toBe(true);
+  });
+  it("accepts several effect types but keeps 'nie mierzyliśmy' alone", () => {
+    const parse = (effectTypes: string[]) =>
+      projectDescriptionSchema.safeParse({ ...base, effectTypes, effect: "-20%" }).success;
+    expect(parse(["time", "money", "users"])).toBe(true);
+    expect(parse([])).toBe(false);
+    expect(parse(["time", "time"])).toBe(false);
+    expect(parse(["time", "not_measured"])).toBe(false);
+  });
+  it("migrates a single earlier effectType to a list", () => {
     expect(
-      projectDescriptionSchema.safeParse({ ...base, effectType: "money", effect: "-20%" }).success,
-    ).toBe(true);
+      projectDescriptionSchema.parse({ ...base, effectTypes: undefined, effectType: "users" })
+        .effectTypes,
+    ).toEqual(["users"]);
   });
   it("enforces minimum lengths and known choices", () => {
     expect(projectDescriptionSchema.safeParse({ ...base, context: "krótko" }).success).toBe(false);
@@ -84,6 +111,7 @@ describe("Opis projektu schema", () => {
     expect(
       projectDescriptionSchema.parse({
         ...rest,
+        effectTypes: undefined,
         effectType: "time",
         effectBefore: "10 min",
         effectAfter: "3 min",
@@ -92,7 +120,7 @@ describe("Opis projektu schema", () => {
     ).toEqual({
       ...base,
       context: base.context.trim(),
-      effectType: "time",
+      effectTypes: ["time"],
       effect: "10 min → 3 min",
     });
     expect(projectDescriptionSchema.parse({ ...rest, usage: "Około 25 osób" }).effect).toBe(
@@ -143,7 +171,7 @@ describe("form validation derived from the shared schema", () => {
       "ownWork",
       "role",
       "ownership",
-      "effectType",
+      "effectTypes",
       "effect",
     ]);
   });
@@ -151,6 +179,8 @@ describe("form validation derived from the shared schema", () => {
     expect(Object.keys(validateProjectDescription({ ...base, ownWork: "abc" }))).toEqual([
       "ownWork",
     ]);
-    expect(Object.keys(validateProjectDescription({ ...base, effect: "x" }))).toEqual(["effect"]);
+    expect(
+      Object.keys(validateProjectDescription({ ...base, effectTypes: ["time"], effect: "x" })),
+    ).toEqual(["effect"]);
   });
 });

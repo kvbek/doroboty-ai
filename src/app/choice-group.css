@@ -12,6 +12,11 @@
   text-transform: uppercase;
   letter-spacing: 0.06em;
 }
+.choice-hint {
+  margin: -2px 0 8px;
+  color: var(--k1-muted);
+  font: 12px/1.5 var(--k1-mono);
+}
 .choice-options {
   display: flex;
   flex-wrap: wrap;

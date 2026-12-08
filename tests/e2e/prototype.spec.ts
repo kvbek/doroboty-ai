@@ -19,7 +19,7 @@ const project: ProjectDescription = {
   ownWork: "Napisanie kodu indeksowania i zestawu testów",
   role: "member",
   ownership: "Sposób indeksowania był moją decyzją, zakres ustalał lider",
-  effectType: "quality",
+  effectTypes: ["quality"],
   effect: "18% wyszukiwań bez wyniku → 7%",
 };
 const projectText = composeApplicationText(project);
@@ -38,8 +38,8 @@ async function fillProject(scope: Page | Locator) {
     .fill(project.ownWork);
   await scope.getByRole("radio", { name: "Jedna z kilku osób w zespole", exact: true }).check();
   await scope.getByLabel("Co było Twoją decyzją, a co decyzją innych?").fill(project.ownership);
-  await scope.getByRole("radio", { name: "jakość", exact: true }).check();
-  await scope.getByLabel("Opisz, co się zmieniło").fill(project.effect);
+  await scope.getByRole("checkbox", { name: "jakość", exact: true }).check();
+  await scope.getByLabel("Opisz, co się zmieniło").fill(project.effect!);
 }
 async function application(page: Page) {
   await choose(page, "Anna Kowalska");
@@ -164,7 +164,7 @@ test("published job → saved offer/draft → submitted application → employer
   ).toMatchObject({ notes: "", generated: "", answer: projectText, projectDescription: project });
   await page.reload();
   await expect(context).toHaveValue(project.context);
-  await expect(page.getByRole("radio", { name: "jakość", exact: true })).toBeChecked();
+  await expect(page.getByRole("checkbox", { name: "jakość", exact: true })).toBeChecked();
   await approval(page).check();
   await page.getByRole("button", { name: "Wyślij aplikację", exact: true }).click();
   await expect(page.getByText("Aplikacja została wysłana.", { exact: false })).toBeVisible();
@@ -390,7 +390,12 @@ test("application submission walks through missing answers and approval without 
     page.getByRole("textbox", { name: "Co było Twoją własną pracą?", exact: true }),
   ).toBeFocused();
   await fillProject(page);
-  await page.getByRole("radio", { name: "nie mierzyliśmy", exact: true }).check();
+  // Several effect types at once; the description stays required for measured effects.
+  const quality = page.getByRole("checkbox", { name: "jakość", exact: true });
+  const time = page.getByRole("checkbox", { name: "oszczędność czasu", exact: true });
+  await time.check();
+  await expect(quality).toBeChecked();
+  await expect(time).toBeChecked();
   const effect = page.getByLabel("Opisz, co się zmieniło");
   await effect.fill("ab");
   await send.click();
@@ -398,7 +403,14 @@ test("application submission walks through missing answers and approval without 
   await expect(page.locator("#project-effect-error")).toHaveText(
     "Odpowiedz na pytanie 4: opisz, co się zmieniło (co najmniej 3 znaki).",
   );
-  await effect.fill("Około 25 osób od 4 miesięcy");
+  // "nie mierzyliśmy" excludes the other types and removes the description.
+  await page.getByRole("checkbox", { name: "nie mierzyliśmy", exact: true }).check();
+  await expect(quality).not.toBeChecked();
+  await expect(time).not.toBeChecked();
+  await expect(effect).toHaveCount(0);
+  await expect(
+    page.getByText("Efekt nie był mierzony, więc nie musisz go opisywać.", { exact: true }),
+  ).toBeVisible();
   await expect(
     page.getByRole("region", { name: "Tak zobaczy to rekruter", exact: true }),
   ).toContainText("nie mierzyliśmy");
@@ -529,8 +541,8 @@ test("a Zapisany opis projektu is copied into another application without changi
   await expect(context).toHaveValue(project.context);
   await expect(context).toBeFocused();
   await expect(page.getByText("Wczytano zapisany opis projektu.", { exact: true })).toBeVisible();
-  await expect(page.getByRole("radio", { name: "jakość", exact: true })).toBeChecked();
-  await expect(page.getByLabel("Opisz, co się zmieniło")).toHaveValue(project.effect);
+  await expect(page.getByRole("checkbox", { name: "jakość", exact: true })).toBeChecked();
+  await expect(page.getByLabel("Opisz, co się zmieniło")).toHaveValue(project.effect!);
   await expect(approval(page)).not.toBeChecked();
   await page.getByLabel("Opisz, co się zmieniło").fill("Spadek do 5% wyszukiwań bez wyniku");
   await page.getByRole("button", { name: "Zapisz opis na koncie", exact: true }).click();
@@ -743,8 +755,8 @@ test("Szkic aplikacji resumes partial answers and choices after reload", async (
     .getByRole("textbox", { name: "Co było Twoją własną pracą?", exact: true })
     .fill(project.ownWork);
   await page.getByLabel("Co było Twoją decyzją, a co decyzją innych?").fill(project.ownership);
-  await page.getByRole("radio", { name: "nie mierzyliśmy", exact: true }).check();
-  await page.getByLabel("Opisz, co się zmieniło").fill("Zespół obsługi korzystał przez pół roku");
+  await page.getByRole("checkbox", { name: "nie mierzyliśmy", exact: true }).check();
+  await expect(page.getByLabel("Opisz, co się zmieniło")).toHaveCount(0);
   await expect(preview.getByText("Jeszcze bez odpowiedzi")).toHaveCount(0);
   await approval(page).check();
   await page.getByRole("button", { name: "Wyślij aplikację", exact: true }).click();
@@ -752,14 +764,15 @@ test("Szkic aplikacji resumes partial answers and choices after reload", async (
   const stored = await page.evaluate((key) => JSON.parse(localStorage.getItem(key)!), STORAGE_KEY);
   expect(stored.drafts).toEqual([]);
   expect(stored.applications.at(-1)).toMatchObject({
-    projectDescription: { companySize: "not_applicable", effectType: "not_measured" },
+    projectDescription: { companySize: "not_applicable", effectTypes: ["not_measured"] },
   });
   expect(stored.applications.at(-1).textEditedAt).toBeUndefined();
   await page.getByRole("link", { name: "AI Product Manager", exact: true }).click();
   const panel = page.getByRole("tabpanel", { name: "Projekt", exact: true });
   await expect(panel).toContainText("3–6 mies. · zespół: tylko ja");
   await expect(panel).not.toContainText("nie dotyczy");
-  await expect(panel).toContainText("Zespół obsługi korzystał przez pół roku.");
+  await expect(panel).toContainText("nie mierzyliśmy");
+  expect(stored.applications.at(-1).projectDescription.effect).toBeUndefined();
   await expect(panel).not.toContainText("Tekst aplikacji");
 });
 
