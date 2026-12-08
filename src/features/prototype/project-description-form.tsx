@@ -137,7 +137,8 @@ export function ProjectDescriptionFields({
         <p className="application-help">
           Cztery krótkie odpowiedzi o jednym projekcie lub inicjatywie pokażą firmie Twój konkretny
           wkład: co było Twoją pracą, kto jeszcze w niej uczestniczył i co dzięki niej się zmieniło.
-          To właśnie te odpowiedzi zobaczy rekruter.
+          To właśnie te odpowiedzi zobaczy rekruter. Nie są obowiązkowe: możesz wysłać aplikację bez
+          nich.
         </p>
       </section>
       {beforeQuestions}

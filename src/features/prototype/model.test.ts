@@ -48,7 +48,7 @@ describe("coherent browser scenario", () => {
     expect(() => transition(submitted(), { ...input, consent: true }, time)).toThrow("już wysłana");
     expect(s.applications).toHaveLength(1);
   });
-  it("requires a complete Opis projektu and stores its plain text", () => {
+  it("accepts partial or empty answers and stores their plain text", () => {
     const s = as(initialState(), "candidate-anna");
     const input = {
       type: "submit" as const,
@@ -58,12 +58,20 @@ describe("coherent browser scenario", () => {
       projectDescription: description,
       consent: true,
     };
-    expect(() =>
-      transition(s, { ...input, projectDescription: { ...description, ownWork: "" } }, time),
-    ).toThrow("Odpowiedz na wszystkie 4 pytania.");
-    expect(() =>
-      transition(s, { ...input, projectDescription: { ...description, effect: "" } }, time),
-    ).toThrow("Odpowiedz na wszystkie 4 pytania.");
+    const skipped = transition(s, { ...input, projectDescription: {} }, time, "application-empty");
+    expect(skipped.applications.at(-1)).toMatchObject({ answer: "", projectDescription: {} });
+    expect(stateSchema.parse(JSON.parse(JSON.stringify(skipped)))).toEqual(skipped);
+    const partial = transition(s, { ...input, projectDescription: { context: "Sklep" } }, time);
+    expect(partial.applications.at(-1)).toMatchObject({
+      answer: "Sklep.",
+      projectDescription: { context: "Sklep" },
+    });
+    expect(() => transition(s, { ...input, projectDescription: {}, consent: false }, time)).toThrow(
+      "Zatwierdź",
+    );
+    const broken = structuredClone(skipped);
+    delete broken.applications.at(-1)!.projectDescription;
+    expect(() => stateSchema.parse(broken)).toThrow("Missing application text");
     const sent = transition(s, input, time, "application-new").applications.at(-1)!;
     expect(sent.projectDescription).toEqual(description);
     expect(sent.answer).toBe(answer);

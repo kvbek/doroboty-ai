@@ -5,7 +5,7 @@ A teaching job marketplace where candidates apply to published offers and employ
 ## Applying
 
 **Aplikacja** (Application):
-Everything a candidate sends to an employer for one offer: the CV and the Opis projektu (or, before the four questions, a Tekst aplikacji), frozen at the moment of sending.
+Everything a candidate sends to an employer for one offer: the CV and the optional Opis projektu, which may be partial or empty (or, before the four questions, a Tekst aplikacji), frozen at the moment of sending.
 _Avoid_: zgłoszenie, odpowiedź
 
 **Opis projektu** (Project description):

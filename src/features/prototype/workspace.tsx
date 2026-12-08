@@ -3,6 +3,7 @@ import { Link, Navigate, useNavigate, useParams, useSearchParams } from "react-r
 import { CheckCircle2 } from "lucide-react";
 import { DateStamp, Window } from "@/components/window";
 import { ConfettiBurst, type ConfettiOrigin } from "@/components/confetti-burst";
+import { ConfirmDialog } from "@/components/confirm-dialog";
 import { BackLink } from "@/components/back-link";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -26,11 +27,7 @@ import {
   validateProjectDescription,
   type ProjectFieldRefs,
 } from "./project-description-form";
-import {
-  composeApplicationText,
-  type ProjectDescription,
-  type ProjectDescriptionDraft,
-} from "./project-description";
+import { composeApplicationText, type ProjectDescriptionDraft } from "./project-description";
 import { MatchScore } from "./match-score";
 import { RecruitingApplication } from "./recruiting-application";
 import { CandidateApplication } from "./candidate-application";
@@ -299,6 +296,7 @@ export function ApplyPage() {
   const [message, setMessage] = useState("");
   const [attempted, setAttempted] = useState(false);
   const [descriptionChecked, setDescriptionChecked] = useState(false);
+  const [confirmingIncomplete, setConfirmingIncomplete] = useState(false);
   /** The Zapisany opis projektu last copied into the form, offered for replacement on save. */
   const [loadedFromId, setLoadedFromId] = useState<string | undefined>();
   const fieldRefs: ProjectFieldRefs = useRef({});
@@ -314,7 +312,9 @@ export function ApplyPage() {
   }, [submitted, navigate]);
   const cleaned = cleanProjectDescription(description);
   const composed = composeApplicationText(cleaned);
-  const errors = attempted || descriptionChecked ? validateProjectDescription(description) : {};
+  // The questions are optional for sending; only saving to the account needs them complete.
+  const errors = descriptionChecked ? validateProjectDescription(description) : {};
+  const unanswered = isProjectDescriptionEmpty(description);
   const savedDescriptions = state.savedDescriptions
     .filter((item) => item.candidateId === person.id)
     .sort((a, b) => b.savedAt.localeCompare(a.savedAt));
@@ -342,18 +342,25 @@ export function ApplyPage() {
     e.preventDefault();
     if (submittedOnce.current) return;
     setAttempted(true);
-    if (focusFirstProblem()) return;
     if (!consent) {
       document.getElementById("application-consent")?.focus();
       return;
     }
+    if (Object.keys(validateProjectDescription(description)).length) {
+      setConfirmingIncomplete(true);
+      return;
+    }
+    send();
+  }
+  function send() {
+    if (submittedOnce.current) return;
     if (
       run({
         type: "submit",
         jobId: job!.id,
         notes,
         generated,
-        projectDescription: cleaned as ProjectDescription,
+        projectDescription: unanswered ? {} : cleaned,
         consent,
       })
     ) {
@@ -373,7 +380,10 @@ export function ApplyPage() {
           <BackLink to={`/oferty/${job.slug}`}>Wróć do oferty</BackLink>
         </nav>
         <h1>Aplikuj na ofertę</h1>
-        <p>Sprawdź ofertę i opisz jeden projekt lub inicjatywę, które pokazują Twoją pracę.</p>
+        <p>
+          Sprawdź ofertę. Możesz też opisać jeden projekt lub inicjatywę, które pokazują Twoją
+          pracę.
+        </p>
       </header>
       <div className="application-layout k1-grid l">
         <Window title="Oferta" as="div" panel={false} className="application-context">
@@ -525,6 +535,23 @@ export function ApplyPage() {
           </form>
         </Window>
       </div>
+      <ConfirmDialog
+        open={confirmingIncomplete}
+        onOpenChange={setConfirmingIncomplete}
+        title={unanswered ? "Brak odpowiedzi na pytania" : "Nie wszystkie pytania mają odpowiedź"}
+        description={
+          unanswered
+            ? "Nie masz odpowiedzi na żadne pytanie o projekt. Firma dostanie aplikację bez opisu projektu. Czy na pewno chcesz kontynuować?"
+            : "Część odpowiedzi o projekcie jest pusta lub niepełna. Firma dostanie tylko to, co masz wpisane. Czy na pewno chcesz kontynuować?"
+        }
+        label="Wyślij mimo to"
+        variant="default"
+        pending={false}
+        onConfirm={() => {
+          setConfirmingIncomplete(false);
+          send();
+        }}
+      />
       <ConfettiBurst origin={confettiOrigin} />
     </section>
   );
