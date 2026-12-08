@@ -5,6 +5,7 @@ import { usePrototype } from "./store";
 import { serializeState, MAX_IMPORT_BYTES } from "./storage";
 import { PageTitle } from "./shell";
 import { Window } from "@/components/window";
+import { analyticsEnabled, track } from "@/lib/analytics";
 
 export function downloadText(name: string, text: string, type = "application/json") {
   const url = URL.createObjectURL(new Blob([text], { type }));
@@ -60,7 +61,10 @@ export function SettingsPage() {
           <div className="flex flex-wrap gap-3">
             <Button
               variant="outline"
-              onClick={() => downloadText("doroboty-scenariusz.json", serializeState(state))}
+              onClick={() => {
+                downloadText("doroboty-scenariusz.json", serializeState(state));
+                track("scenario_exported");
+              }}
             >
               Eksportuj dane
             </Button>
@@ -137,9 +141,18 @@ export function PrivacyPage() {
         </p>
         <p>
           Profile, aplikacje i ustawienia pozostają w pamięci tej przeglądarki. Aplikacja nie wysyła
-          ich do bazy, dostawcy AI ani systemu analitycznego. Plik eksportu zawiera cały lokalny
-          scenariusz, w tym notatki.
+          ich do bazy ani dostawcy AI. Plik eksportu zawiera cały lokalny scenariusz, w tym notatki.
         </p>
+        {analyticsEnabled ? (
+          <p>
+            Ta wersja wysyła do PostHog (serwery w UE) anonimowe informacje o korzystaniu: które
+            strony i przyciski zostały użyte, którą fikcyjną osobę wybrano, błędy aplikacji oraz typ
+            przeglądarki i urządzenia. Nie wysyła tekstu wpisanego w pola, nie zapisuje cookies ani
+            identyfikatora w przeglądarce i nie nagrywa ekranu.
+          </p>
+        ) : (
+          <p>Ta wersja nie wysyła danych do systemu analitycznego.</p>
+        )}
         <p>
           Możesz usunąć zmiany przyciskiem „Resetuj scenariusz” w ustawieniach lub wyczyścić dane
           witryny w przeglądarce. Hosting może prowadzić własne logi dostępu.

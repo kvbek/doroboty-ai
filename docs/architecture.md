@@ -1,6 +1,6 @@
 # Architecture
 
-One React/TypeScript application is built by Vite into static files. HashRouter renders routes under /#/; route parameters created in the browser require no hosting rewrites. The running app uses the K1 retro desk host layer (`--k1-*` tokens in tokens.css, src/app/k1.css, system sans/mono stand-ins) and Base UI primitives. New and changed UI must follow the K1 [design system](design-system/README.md), adapted into the existing stack. There is no server data/API layer.
+One React/TypeScript application is built by Vite into static files. HashRouter renders routes under /#/; route parameters created in the browser require no hosting rewrites. The running app uses the K1 retro desk host layer (`--k1-*` tokens in tokens.css, src/app/k1.css, system sans/mono stand-ins) and Base UI primitives. New and changed UI must follow the K1 [design system](design-system/README.md), adapted into the existing stack. There is no server data/API layer. The only outbound traffic is optional PostHog product analytics in builds with `VITE_POSTHOG_PROJECT_TOKEN` (see [SECURITY.md](SECURITY.md)); it is loaded as a separate chunk and never stores scenario data.
 
 ## Data flow
 
