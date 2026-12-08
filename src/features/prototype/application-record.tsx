@@ -2,15 +2,13 @@ import type { ReactNode, Ref } from "react";
 import { BackLink } from "@/components/back-link";
 import { ProcessTimeline } from "@/components/process-timeline";
 import { RecordSheet } from "@/components/record-sheet";
+import { ApplicationAnswer } from "./application-answer";
 import { CvAttachment } from "./cv-attachment";
+import { dateTimeFormat } from "./format";
 import { MatchScore } from "./match-score";
 import { stageLabels, type Application, type Stage } from "./model";
 
 type RecordEvent = { stage: Stage; at: string; note?: string };
-const dateFormat = new Intl.DateTimeFormat("pl-PL", {
-  dateStyle: "medium",
-  timeStyle: "short",
-});
 
 /** Role controllers authorize the record and project the history before rendering. */
 export function ApplicationRecord({
@@ -24,7 +22,15 @@ export function ApplicationRecord({
 }: {
   application: Pick<
     Application,
-    "candidateId" | "candidateName" | "jobTitle" | "stage" | "answer" | "cv" | "score" | "summary"
+    | "candidateId"
+    | "candidateName"
+    | "jobTitle"
+    | "stage"
+    | "answer"
+    | "projectDescription"
+    | "cv"
+    | "score"
+    | "summary"
   >;
   companyName: string;
   audience: "candidate" | "employer";
@@ -59,7 +65,7 @@ export function ApplicationRecord({
           {submitted && (
             <span>
               Złożona:{" "}
-              <time dateTime={submitted.at}>{dateFormat.format(new Date(submitted.at))}</time>
+              <time dateTime={submitted.at}>{dateTimeFormat.format(new Date(submitted.at))}</time>
             </span>
           )}
         </div>
@@ -69,14 +75,9 @@ export function ApplicationRecord({
           label={candidate ? "Twoja wysłana aplikacja" : "Materiały kandydata"}
           sections={[
             {
-              value: "answer",
-              label: "Odpowiedź",
-              content: (
-                <>
-                  <h3>Przesłana aplikacja</h3>
-                  <p>{application.answer}</p>
-                </>
-              ),
+              value: "project",
+              label: "Projekt",
+              content: <ApplicationAnswer application={application} />,
             },
             {
               value: "cv",

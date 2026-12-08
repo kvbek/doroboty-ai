@@ -17,6 +17,7 @@ This is the receiving application's component map, checked against the implement
 | Scenario percentage                   | [MatchScore](../../src/features/prototype/match-score.tsx)                       | `score: number` validated by the domain; noninteractive shared color scale, [thresholds](RECORDS.md#matchscore).                                                                    |
 | Job context during application        | [ApplicationOfferPreview](../../src/features/jobs/application-offer-preview.tsx) | `job: JobWithCompany`; real company/title/facts/pay/summary plus in-place full description.                                                                                         |
 | Mobile filter surface                 | [ResponsivePanel](../../src/components/responsive-panel.tsx)                     | `title`, `description`, `children`, `resultCount`; inline above 850px, named Base UI dialog at <=850px. Search remains outside.                                                     |
+| Single-choice answer                  | [ChoiceGroup](../../src/components/choice-group.tsx)                             | `legend`, `name`, `options`, `value`, `onChange`, optional `disabled`/`error`/`errorId`/`inputRef`; named radiogroup of native radios. See below.                                   |
 | Successful submission decoration      | [ConfettiBurst](../../src/components/confetti-burst.tsx)                         | `origin: { x: number; y: number } \| null` in viewport CSS pixels; one decorative burst per mount. See below.                                                                       |
 
 Do not create another job card, score badge, return link or file-row family for a new route. Reuse the composition and document genuinely missing semantics before adding a variant.
@@ -44,9 +45,23 @@ Button variants set `--control-hover-bg`; `--control-hover-text` can preserve se
 
 Owners: [ApplyPage](../../src/features/prototype/workspace.tsx), [ApplicationOfferPreview](../../src/features/jobs/application-offer-preview.tsx), [application.css](../../src/app/application.css). The preview composes CompanyLogo, SalaryFact and JobDescription from the actual published job, without fetching external content. A native disclosure reveals the complete description without navigating, changing consent or resetting the answer.
 
-Wide screens place offer context beside one outlined form sheet. At <=850px context precedes the form. Expanded description disables sticky positioning. The form contains the existing CV row, editable answer, trimmed character count, explicit consent and shared actions; CV is not another nested card. Its context label is “CV z Twojego profilu”. Employer submitted materials instead use the snapshot label and CV-only tab/preview. Preserve explicit draft saving, hidden legacy fields, consent reset after answer edits, validation focus, role gates and immutable submission data.
+Wide screens place offer context beside one outlined form sheet. At <=850px context precedes the form. Expanded description disables sticky positioning. The form contains the existing CV row, the "Twoja szansa, żeby się wyróżnić" introduction, the four numbered Opis projektu questions ([ProjectDescriptionFields](../../src/features/prototype/project-description-form.tsx), with ChoiceGroup), the "Tak zobaczy to rekruter" preview ([RecruiterPreview](../../src/features/prototype/recruiter-preview.tsx), reusing the employer's ProjectDescriptionView on a paper surface), explicit consent and shared actions; CV is not another nested card. All sections are on one page; there is no stepper. Its context label is “CV z Twojego profilu”. Employer submitted materials instead use the snapshot label and CV-only tab/preview. Preserve explicit draft saving, hidden legacy fields, consent reset after answer edits, validation focus in question order, role gates and immutable submission data.
 
 Offer detail keeps a 10px gap between adjacent Apply/Save React links/buttons. The source `.button + .button` rule cannot apply when the receiving markup has different classes.
+
+## ChoiceGroup
+
+Host recipe for one choice from a short list, used by the Opis projektu questions (`docs/tasks/candidate-four-project-questions.md`). The anatomy is a `fieldset` with `role="radiogroup"` named by its `legend` via `aria-labelledby`, followed by a wrapping row of `label.choice-option` items. Each item holds a native radio, stretched invisibly over the option, plus a visible text span. Native radios provide Tab entry, arrow-key movement and selection. The group carries `aria-invalid` and describes its inline `role="alert"` error when invalid. `inputRef` receives the selected radio, or the first one, as the validation focus target.
+
+The visual treatment adapts source C05/C01 selection without reusing `.category-tab`, which is a filter-button pattern:
+
+- 1px ink contour, 10px radius, white surface, 44px minimum height, 14px sans text that wraps;
+- supporting pink on hover while unselected;
+- ink fill with white text when selected;
+- the shared 3px focus outline at 4px offset on the visible option while the radio has keyboard focus;
+- reduced opacity and an unavailable cursor when disabled.
+
+Styles live in [choice-group.css](../../src/app/choice-group.css). Use it for a single required choice inside forms. Do not use it for filters, navigation, multi-select or as a tab list.
 
 ## ConfettiBurst
 
@@ -62,6 +77,7 @@ The application owns success semantics: run the existing submit operation first,
 | [poster-people.css](../../src/app/poster-people.css) | Shared host typography, facts, BackLink and decorative confetti.              |
 | [records.css](../../src/app/records.css)             | Record-sheet/timeline/file-row recipes and recruiting geometry.               |
 | [application.css](../../src/app/application.css)     | Candidate application layout, disclosure, form spacing and successful button. |
+| [choice-group.css](../../src/app/choice-group.css)   | Single-choice ChoiceGroup recipe.                                             |
 | [interactions.css](../../src/app/interactions.css)   | Shared enabled/disabled cursor and hover contract.                            |
 | [marketplace.css](../../src/app/marketplace.css)     | React/Base UI source adaptations and offer action separation.                 |
 

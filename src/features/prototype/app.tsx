@@ -1,4 +1,4 @@
-import { HashRouter, Routes, Route, Navigate } from "react-router";
+import { HashRouter, Routes, Route, Navigate, useParams } from "react-router";
 import { PrototypeProvider } from "./store";
 import { Shell, NotFound } from "./shell";
 import HomePage from "./home";
@@ -32,7 +32,7 @@ function AppRoutes() {
           path="aplikuj/:slug"
           element={
             <RequireRole role="candidate">
-              <ApplyPage />
+              <ApplyRoute />
             </RequireRole>
           }
         />
@@ -146,6 +146,12 @@ function AppRoutes() {
       </Route>
     </Routes>
   );
+}
+
+/** One ApplyPage per offer: its state is initialised from that offer's Szkic aplikacji. */
+function ApplyRoute() {
+  const { slug } = useParams();
+  return <ApplyPage key={slug} />;
 }
 export function App() {
   return (

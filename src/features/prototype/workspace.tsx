@@ -10,21 +10,30 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { JobCard } from "@/features/jobs/job-card";
 import { ApplicationOfferPreview } from "@/features/jobs/application-offer-preview";
 import { usePrototype } from "./store";
-import { currentPerson, publishedJobs, stageLabels, MIN_APPLICATION_ANSWER_LENGTH } from "./model";
+import { currentPerson, publishedJobs, stageLabels } from "./model";
+import { RecruiterPreview } from "./recruiter-preview";
+import { SaveDescriptionControl, UseSavedDescriptionControl } from "./save-description";
+import { SavedDescriptionsSection } from "./saved-descriptions";
 import { PageTitle, Empty, NotFound, Notice } from "./shell";
 import { CvAttachment } from "./cv-attachment";
+import { Field } from "./field";
+import {
+  cleanProjectDescription,
+  isProjectDescriptionEmpty,
+  projectFields,
+  ProjectDescriptionFields,
+  validateProjectDescription,
+  type ProjectFieldRefs,
+} from "./project-description-form";
+import {
+  composeApplicationText,
+  type ProjectDescription,
+  type ProjectDescriptionDraft,
+} from "./project-description";
 import { MatchScore } from "./match-score";
 import { RecruitingApplication } from "./recruiting-application";
 import { CandidateApplication } from "./candidate-application";
 
-export function Field({ label, children }: { label: string; children: ReactNode }) {
-  return (
-    <label className="field">
-      <span>{label}</span>
-      {children}
-    </label>
-  );
-}
 export function PersonPicker() {
   const { state, run } = usePrototype();
   const navigate = useNavigate();
@@ -204,6 +213,11 @@ export function ProfilePage({ preview = false }: { preview?: boolean }) {
         </h2>
         <CvAttachment candidateId={person.id} fallbackText={person.cv} />
       </section>
+      <SavedDescriptionsSection
+        items={state.savedDescriptions
+          .filter((item) => item.candidateId === person.id)
+          .sort((a, b) => b.savedAt.localeCompare(a.savedAt))}
+      />
     </>
   );
 }
@@ -238,11 +252,18 @@ export function ApplyPage() {
   const draft = state.drafts.find((x) => x.jobId === job?.id && x.candidateId === person.id);
   const notes = draft?.notes ?? "";
   const generated = draft?.generated ?? "";
-  const [answer, setAnswer] = useState(draft?.answer ?? "");
+  /** Szkic aplikacji saved before the four questions: its text is shown, never sent. */
+  const legacyAnswer = draft && !draft.projectDescription ? draft.answer.trim() : "";
+  const [description, setDescription] = useState<ProjectDescriptionDraft>(
+    draft?.projectDescription ?? {},
+  );
   const [consent, setConsent] = useState(false);
   const [message, setMessage] = useState("");
   const [attempted, setAttempted] = useState(false);
-  const answerInput = useRef<HTMLTextAreaElement>(null);
+  const [descriptionChecked, setDescriptionChecked] = useState(false);
+  /** The Zapisany opis projektu last copied into the form, offered for replacement on save. */
+  const [loadedFromId, setLoadedFromId] = useState<string | undefined>();
+  const fieldRefs: ProjectFieldRefs = useRef({});
   const sendButton = useRef<HTMLButtonElement>(null);
   const submittedOnce = useRef(false);
   const [submitted, setSubmitted] = useState(false);
@@ -253,8 +274,18 @@ export function ApplyPage() {
     const timeout = window.setTimeout(() => navigate("/app/aplikacje?wyslano=1"), delay);
     return () => window.clearTimeout(timeout);
   }, [submitted, navigate]);
-  const answerLength = answer.trim().length;
-  const answerInvalid = attempted && answerLength < MIN_APPLICATION_ANSWER_LENGTH;
+  const cleaned = cleanProjectDescription(description);
+  const composed = composeApplicationText(cleaned);
+  const errors = attempted || descriptionChecked ? validateProjectDescription(description) : {};
+  const savedDescriptions = state.savedDescriptions
+    .filter((item) => item.candidateId === person.id)
+    .sort((a, b) => b.savedAt.localeCompare(a.savedAt));
+  function focusFirstProblem() {
+    const problems = validateProjectDescription(description);
+    const first = projectFields.find((field) => problems[field]);
+    if (first) fieldRefs.current[first]?.focus();
+    return Boolean(first);
+  }
   const consentInvalid = attempted && !consent;
   if (!job) return <NotFound />;
   const existing = state.applications.find(
@@ -273,15 +304,21 @@ export function ApplyPage() {
     e.preventDefault();
     if (submittedOnce.current) return;
     setAttempted(true);
-    if (answerLength < MIN_APPLICATION_ANSWER_LENGTH) {
-      answerInput.current?.focus();
-      return;
-    }
+    if (focusFirstProblem()) return;
     if (!consent) {
       document.getElementById("application-consent")?.focus();
       return;
     }
-    if (run({ type: "submit", jobId: job!.id, notes, generated, answer, consent })) {
+    if (
+      run({
+        type: "submit",
+        jobId: job!.id,
+        notes,
+        generated,
+        projectDescription: cleaned as ProjectDescription,
+        consent,
+      })
+    ) {
       submittedOnce.current = true;
       setSubmitted(true);
       if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
@@ -296,7 +333,7 @@ export function ApplyPage() {
       <BackLink to={`/oferty/${job.slug}`}>Wróć do oferty</BackLink>
       <header className="application-header">
         <h1>Aplikuj na ofertę</h1>
-        <p>Sprawdź ofertę i opowiedz, dlaczego pasujesz do tej roli.</p>
+        <p>Sprawdź ofertę i opisz jeden projekt lub inicjatywę, które pokazują Twoją pracę.</p>
       </header>
       <div className="application-layout">
         <ApplicationOfferPreview job={job} />
@@ -322,36 +359,50 @@ export function ApplyPage() {
               contextLabel="CV z Twojego profilu"
             />
           </section>
-          <section
-            className="application-form-section application-answer"
-            aria-label="Odpowiedź do aplikacji"
-          >
-            <Field label="Dlaczego pasujesz do tej roli?">
-              <Textarea
+          {legacyAnswer && (
+            <div className="application-form-section">
+              <Notice>
+                Ten szkic powstał przed wprowadzeniem 4 pytań. Twoja wcześniejsza odpowiedź nie
+                zostanie wysłana, ale możesz z niej skorzystać: „{legacyAnswer}”
+              </Notice>
+            </div>
+          )}
+          <ProjectDescriptionFields
+            value={description}
+            onChange={(value) => {
+              setDescription(value);
+              setConsent(false);
+            }}
+            errors={errors}
+            disabled={submitted}
+            fieldRefs={fieldRefs}
+            beforeQuestions={
+              <UseSavedDescriptionControl
+                saved={savedDescriptions}
+                formHasAnswers={!isProjectDescriptionEmpty(description)}
                 disabled={submitted}
-                ref={answerInput}
-                required
-                minLength={MIN_APPLICATION_ANSWER_LENGTH}
-                maxLength={12000}
-                aria-invalid={answerInvalid || undefined}
-                aria-describedby="application-answer-help"
-                value={answer}
-                onChange={(e) => {
-                  setAnswer(e.target.value);
+                onUse={(item) => {
+                  setDescription(structuredClone(item.description));
                   setConsent(false);
+                  setLoadedFromId(item.id);
+                  setMessage("Wczytano zapisany opis projektu.");
+                  window.setTimeout(() => fieldRefs.current.context?.focus(), 0);
                 }}
               />
-            </Field>
-            <p
-              id="application-answer-help"
-              role={answerInvalid ? "alert" : undefined}
-              className={answerInvalid ? "error-message" : "text-sm text-muted-foreground"}
-            >
-              {answerInvalid
-                ? `Odpowiedź jest za krótka. Wpisz co najmniej ${MIN_APPLICATION_ANSWER_LENGTH} znaków (obecnie: ${answerLength}).`
-                : `Minimum ${MIN_APPLICATION_ANSWER_LENGTH} znaków. Obecnie: ${answerLength}.`}
-            </p>
-          </section>
+            }
+          />
+          <SaveDescriptionControl
+            description={description}
+            saved={savedDescriptions}
+            preselectId={loadedFromId}
+            disabled={submitted}
+            onInvalid={() => {
+              setDescriptionChecked(true);
+              focusFirstProblem();
+            }}
+            onSaved={setMessage}
+          />
+          <RecruiterPreview description={cleaned} />
           <div className="application-form-section application-submit">
             <label className="application-consent">
               <Checkbox
@@ -387,7 +438,19 @@ export function ApplyPage() {
                 disabled={submitted}
                 variant="outline"
                 onClick={() => {
-                  if (run({ type: "draft", jobId: job.id, notes, generated, answer }))
+                  if (
+                    run({
+                      type: "draft",
+                      jobId: job.id,
+                      notes,
+                      generated,
+                      answer: composed || legacyAnswer,
+                      // An untouched form keeps a pre-four-questions draft recognisable as legacy.
+                      projectDescription: isProjectDescriptionEmpty(description)
+                        ? undefined
+                        : cleaned,
+                    })
+                  )
                     setMessage("Szkic został zapisany.");
                 }}
               >

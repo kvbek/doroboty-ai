@@ -1,6 +1,19 @@
 import { describe, expect, it } from "vitest";
 import { initialState, transition, stateSchema, type State } from "./model";
+import { composeApplicationText, type ProjectDescription } from "./project-description";
 const time = "2026-11-03T10:00:00.000Z";
+const description: ProjectDescription = {
+  context: "Sklep internetowy z częściami rowerowymi, klienci nie znajdowali produktów",
+  companySize: "21_200",
+  duration: "3_6m",
+  teamSize: "2_5",
+  ownWork: "Napisanie kodu indeksowania i zestawu testów",
+  role: "member",
+  ownership: "Sposób indeksowania był moją decyzją, zakres ustalał lider",
+  effectType: "quality",
+  effect: "18% wyszukiwań bez wyniku → 7%",
+};
+const answer = composeApplicationText(description);
 function as(state: State, id: string) {
   return transition(state, { type: "select_person", id });
 }
@@ -13,7 +26,7 @@ function submitted() {
       jobId: s.jobs[0].id,
       notes: "Original notes",
       generated: "Generated copy",
-      answer: "Approved application with sufficient context.",
+      projectDescription: description,
       consent: true,
     },
     time,
@@ -28,12 +41,212 @@ describe("coherent browser scenario", () => {
       jobId: s.jobs[0].id,
       notes: "",
       generated: "",
-      answer: "Approved application with sufficient context.",
+      projectDescription: description,
       consent: false,
     };
     expect(() => transition(s, input, time)).toThrow("Zatwierdź");
     expect(() => transition(submitted(), { ...input, consent: true }, time)).toThrow("już wysłana");
     expect(s.applications).toHaveLength(1);
+  });
+  it("requires a complete Opis projektu and stores its plain text", () => {
+    const s = as(initialState(), "candidate-anna");
+    const input = {
+      type: "submit" as const,
+      jobId: s.jobs[0].id,
+      notes: "",
+      generated: "",
+      projectDescription: description,
+      consent: true,
+    };
+    expect(() =>
+      transition(s, { ...input, projectDescription: { ...description, ownWork: "" } }, time),
+    ).toThrow("Odpowiedz na wszystkie 4 pytania.");
+    expect(() =>
+      transition(s, { ...input, projectDescription: { ...description, effect: "" } }, time),
+    ).toThrow("Odpowiedz na wszystkie 4 pytania.");
+    const sent = transition(s, input, time, "application-new").applications.at(-1)!;
+    expect(sent.projectDescription).toEqual(description);
+    expect(sent.answer).toBe(answer);
+    expect(sent.textEditedAt).toBeUndefined();
+  });
+  it("migrates earlier before/after, usage and confidential-client answers", () => {
+    const legacy = JSON.parse(JSON.stringify(submitted()));
+    const rest: Partial<ProjectDescription> = { ...description };
+    delete rest.effect;
+    legacy.applications.at(-1).projectDescription = {
+      ...rest,
+      confidentialClient: true,
+      effectBefore: "18% wyszukiwań bez wyniku",
+      effectAfter: "7%",
+    };
+    legacy.savedDescriptions = [
+      {
+        id: "old",
+        candidateId: "candidate-anna",
+        savedAt: time,
+        description: { ...rest, effectType: "not_measured", usage: "Zespół przez pół roku" },
+      },
+    ];
+    legacy.drafts = [
+      {
+        candidateId: "candidate-anna",
+        jobId: legacy.jobs[1].id,
+        notes: "",
+        generated: "",
+        answer: "",
+        projectDescription: { context: "Początek", effectAfter: "7%" },
+        textEditedAt: time,
+      },
+    ];
+    const parsed = stateSchema.parse(legacy);
+    expect(parsed.applications.at(-1)?.projectDescription).toEqual(description);
+    expect(parsed.savedDescriptions[0].description.effect).toBe("Zespół przez pół roku");
+    expect(parsed.drafts[0].projectDescription).toEqual({ context: "Początek", effect: "7%" });
+  });
+  it("keeps applications sent before the four questions valid", () => {
+    const legacy = initialState();
+    expect(legacy.applications[0].projectDescription).toBeUndefined();
+    expect(stateSchema.safeParse(JSON.parse(JSON.stringify(legacy))).success).toBe(true);
+  });
+  it("stores a partial Opis projektu in the Szkic aplikacji", () => {
+    const s = transition(as(initialState(), "candidate-anna"), {
+      type: "draft",
+      jobId: initialState().jobs[1].id,
+      notes: "",
+      generated: "",
+      answer: "",
+      projectDescription: { context: "Tylko początek", role: "solo" },
+    });
+    expect(s.drafts[0].projectDescription).toEqual({ context: "Tylko początek", role: "solo" });
+  });
+  it("keeps legacy drafts valid and removes the Szkic aplikacji after sending", () => {
+    const legacy = as(initialState(), "candidate-anna");
+    legacy.drafts.push({
+      candidateId: "candidate-anna",
+      jobId: legacy.jobs[0].id,
+      notes: "Dawne notatki",
+      generated: "Dawna propozycja",
+      answer: "Odpowiedź sprzed czterech pytań",
+    });
+    const parsed = stateSchema.parse(JSON.parse(JSON.stringify(legacy)));
+    expect(parsed.drafts[0]).toEqual(legacy.drafts[0]);
+    const sent = transition(
+      parsed,
+      {
+        type: "submit",
+        jobId: parsed.jobs[0].id,
+        notes: "Dawne notatki",
+        generated: "Dawna propozycja",
+        projectDescription: description,
+        consent: true,
+      },
+      time,
+      "from-draft",
+    );
+    expect(sent.drafts).toHaveLength(0);
+    expect(sent.applications.at(-1)).toMatchObject({
+      sourceNotes: "Dawne notatki",
+      generatedAnswer: "Dawna propozycja",
+    });
+  });
+  it("rejects a Szkic aplikacji with unknown choices", () => {
+    const s = as(initialState(), "candidate-anna");
+    const draft = {
+      type: "draft" as const,
+      jobId: s.jobs[1].id,
+      notes: "",
+      generated: "",
+      answer: "",
+    };
+    expect(() =>
+      transition(s, { ...draft, projectDescription: { role: "boss" as never } }),
+    ).toThrow();
+  });
+  it("saves, replaces and limits Zapisane opisy projektów per candidate", () => {
+    let s = as(initialState(), "candidate-anna");
+    s = transition(s, { type: "save_description", description }, time, "saved-1");
+    expect(s.savedDescriptions).toEqual([
+      { id: "saved-1", candidateId: "candidate-anna", savedAt: time, description },
+    ]);
+    const changed = { ...description, ownWork: "Napisanie testów i dokumentacji" };
+    s = transition(
+      s,
+      { type: "save_description", description: changed, replaceId: "saved-1" },
+      "2026-11-04T10:00:00.000Z",
+    );
+    expect(s.savedDescriptions).toHaveLength(1);
+    expect(s.savedDescriptions[0]).toMatchObject({
+      savedAt: "2026-11-04T10:00:00.000Z",
+      description: changed,
+    });
+    for (let i = 2; i <= 10; i++)
+      s = transition(s, { type: "save_description", description }, time, `saved-${i}`);
+    expect(() =>
+      transition(s, { type: "save_description", description }, time, "saved-11"),
+    ).toThrow("Masz już 10 zapisanych opisów.");
+    expect(
+      transition(s, { type: "save_description", description, replaceId: "saved-10" }, time)
+        .savedDescriptions,
+    ).toHaveLength(10);
+    const marek = as(s, "candidate-marek");
+    expect(() =>
+      transition(marek, { type: "save_description", description, replaceId: "saved-1" }, time),
+    ).toThrow("Nie znaleziono zapisanego opisu.");
+    expect(
+      transition(marek, { type: "save_description", description }, time, "marek-1")
+        .savedDescriptions,
+    ).toHaveLength(11);
+    expect(() =>
+      transition(as(s, "employer-brightlabs"), { type: "save_description", description }, time),
+    ).toThrow("Wybierz profil kandydata.");
+    expect(() =>
+      transition(
+        s,
+        { type: "save_description", description: { ...description, ownWork: "" } },
+        time,
+      ),
+    ).toThrow("Odpowiedz na wszystkie 4 pytania");
+  });
+  it("deletes only the candidate's own Zapisany opis projektu and leaves applications untouched", () => {
+    let s = submitted();
+    s = transition(s, { type: "save_description", description }, time, "anna-1");
+    s = transition(
+      as(s, "candidate-marek"),
+      { type: "save_description", description },
+      time,
+      "marek-1",
+    );
+    const applications = structuredClone(s.applications);
+    expect(() => transition(s, { type: "delete_description", id: "anna-1" })).toThrow(
+      "Nie znaleziono zapisanego opisu.",
+    );
+    expect(() =>
+      transition(as(s, "employer-brightlabs"), { type: "delete_description", id: "anna-1" }),
+    ).toThrow("Wybierz profil kandydata.");
+    const after = transition(as(s, "candidate-anna"), { type: "delete_description", id: "anna-1" });
+    expect(after.savedDescriptions.map((x) => x.id)).toEqual(["marek-1"]);
+    expect(after.applications).toEqual(applications);
+  });
+  it("validates Zapisane opisy projektów on import and defaults a missing list", () => {
+    const legacy = JSON.parse(JSON.stringify(initialState()));
+    delete legacy.savedDescriptions;
+    expect(stateSchema.parse(legacy).savedDescriptions).toEqual([]);
+    const item = { id: "x", candidateId: "candidate-anna", savedAt: time, description };
+    expect(stateSchema.safeParse({ ...legacy, savedDescriptions: [item, item] }).success).toBe(
+      false,
+    );
+    expect(
+      stateSchema.safeParse({
+        ...legacy,
+        savedDescriptions: [{ ...item, candidateId: "employer-brightlabs" }],
+      }).success,
+    ).toBe(false);
+    expect(
+      stateSchema.safeParse({
+        ...legacy,
+        savedDescriptions: Array.from({ length: 11 }, (_, i) => ({ ...item, id: `x${i}` })),
+      }).success,
+    ).toBe(false);
   });
   it("preserves approved sources while profile and notes evolve", () => {
     const s = submitted();
