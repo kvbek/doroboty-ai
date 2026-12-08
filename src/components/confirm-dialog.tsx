@@ -18,6 +18,7 @@ export function ConfirmDialog({
   pending,
   error,
   label = "Potwierdź",
+  variant = "destructive",
 }: {
   open: boolean;
   onOpenChange: (value: boolean) => void;
@@ -27,6 +28,7 @@ export function ConfirmDialog({
   pending: boolean;
   error?: string;
   label?: string;
+  variant?: "default" | "destructive";
 }) {
   return (
     <AlertDialog
@@ -47,7 +49,7 @@ export function ConfirmDialog({
         )}
         <AlertDialogFooter>
           <AlertDialogCancel disabled={pending}>Anuluj</AlertDialogCancel>
-          <AlertDialogAction variant="destructive" disabled={pending} onClick={onConfirm}>
+          <AlertDialogAction variant={variant} disabled={pending} onClick={onConfirm}>
             {pending ? "Zapisywanie…" : label}
           </AlertDialogAction>
         </AlertDialogFooter>

@@ -357,9 +357,34 @@ test("public home and filters reflow at 320px with no external requests", async 
   await page.screenshot({ path: "artifacts/jobs-mobile.png", fullPage: true });
 });
 
-test("application submission walks through missing answers and approval without losing input", async ({
+test("incomplete answers are confirmed before sending and can be skipped entirely", async ({
   page,
 }) => {
+  await choose(page, "Anna Kowalska");
+  await page.goto("/#/aplikuj/ai-product-manager");
+  const send = page.getByRole("button", { name: "Wyślij aplikację", exact: true });
+  await send.click();
+  await expect(approval(page)).toBeFocused();
+  await expect(page.getByRole("alert")).toHaveText(
+    "Zatwierdź treść aplikacji i jej przesłanie pracodawcy.",
+  );
+  await approval(page).check();
+  await send.click();
+  const dialog = page.getByRole("alertdialog", { name: "Brak odpowiedzi na pytania" });
+  await expect(dialog).toContainText("Czy na pewno chcesz kontynuować?");
+  await dialog.getByRole("button", { name: "Anuluj", exact: true }).click();
+  await expect(dialog).toHaveCount(0);
+  await expect(page).toHaveURL(/#\/aplikuj\/ai-product-manager$/);
+  await send.click();
+  await dialog.getByRole("button", { name: "Wyślij mimo to", exact: true }).click();
+  await expect(page).toHaveURL(/#\/app\/aplikacje\?wyslano=1$/);
+  await page.getByRole("link", { name: "AI Product Manager", exact: true }).click();
+  await expect(
+    page.getByText("Aplikacja wysłana bez odpowiedzi na pytania o projekt.", { exact: true }),
+  ).toBeVisible();
+});
+
+test("effect choices and approval keep the rest of the input", async ({ page }) => {
   await choose(page, "Anna Kowalska");
   await page.goto("/#/aplikuj/ai-product-manager");
   const send = page.getByRole("button", { name: "Wyślij aplikację", exact: true });
@@ -367,28 +392,6 @@ test("application submission walks through missing answers and approval without 
     name: "Czego dotyczył projekt lub inicjatywa?",
     exact: true,
   });
-  await send.click();
-  await expect(context).toBeFocused();
-  await expect(context).toHaveAttribute("aria-invalid", "true");
-  await expect(page.locator("#project-context-error")).toHaveText(
-    "Odpowiedz na pytanie 1: opisz, czego dotyczył projekt lub inicjatywa (co najmniej 10 znaków).",
-  );
-  await expect(page.getByRole("alert")).toHaveCount(10);
-  await context.fill(project.context);
-  await send.click();
-  await expect(page.getByRole("radio", { name: "do 20 osób", exact: true })).toBeFocused();
-  await expect(page.getByRole("radiogroup", { name: "Wielkość firmy" })).toHaveAttribute(
-    "aria-invalid",
-    "true",
-  );
-  await page.keyboard.press("ArrowRight");
-  await expect(page.getByRole("radio", { name: "21–200", exact: true })).toBeChecked();
-  await page.getByRole("radio", { name: "3–6 mies.", exact: true }).check();
-  await page.getByRole("radio", { name: "2–5", exact: true }).check();
-  await send.click();
-  await expect(
-    page.getByRole("textbox", { name: "Co było Twoją własną pracą?", exact: true }),
-  ).toBeFocused();
   await fillProject(page);
   // Several effect types at once; the description stays required for measured effects.
   const quality = page.getByRole("checkbox", { name: "jakość", exact: true });
@@ -398,11 +401,13 @@ test("application submission walks through missing answers and approval without 
   await expect(time).toBeChecked();
   const effect = page.getByLabel("Opisz, co się zmieniło");
   await effect.fill("ab");
+  await approval(page).check();
   await send.click();
-  await expect(effect).toBeFocused();
-  await expect(page.locator("#project-effect-error")).toHaveText(
-    "Odpowiedz na pytanie 4: opisz, co się zmieniło (co najmniej 3 znaki).",
-  );
+  const dialog = page.getByRole("alertdialog", { name: "Nie wszystkie pytania mają odpowiedź" });
+  await expect(dialog).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(dialog).toHaveCount(0);
+  await expect(effect).toHaveValue("ab");
   // "nie mierzyliśmy" excludes the other types and removes the description.
   await page.getByRole("checkbox", { name: "nie mierzyliśmy", exact: true }).check();
   await expect(quality).not.toBeChecked();
@@ -414,6 +419,7 @@ test("application submission walks through missing answers and approval without 
   await expect(
     page.getByRole("region", { name: "Tak zobaczy to rekruter", exact: true }),
   ).toContainText("nie mierzyliśmy");
+  await expect(approval(page)).not.toBeChecked();
   await send.click();
   await expect(page.getByRole("alert")).toHaveText(
     "Zatwierdź treść aplikacji i jej przesłanie pracodawcy.",
@@ -1281,9 +1287,7 @@ for (const reducedMotion of ["no-preference", "reduce"] as const) {
     });
     await answer.fill("krótko");
     await page.getByRole("button", { name: "Wyślij aplikację", exact: true }).click();
-    await expect(
-      page.getByRole("alert").filter({ hasText: "Odpowiedz na pytanie 1" }),
-    ).toContainText("co najmniej 10 znaków");
+    await expect(page.locator("#application-consent-error")).toBeVisible();
     await expect(page.locator(".confetti-burst")).toHaveCount(0);
     await fillProject(page);
     await page.getByRole("button", { name: "Zapisz szkic", exact: true }).click();
