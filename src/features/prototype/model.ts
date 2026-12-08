@@ -119,11 +119,15 @@ const applicationSchema = z.object({
   jobTitle: shortText,
   candidateName: shortText,
   cv: text.min(20),
-  answer: text.min(MIN_APPLICATION_ANSWER_LENGTH),
+  /** Plain-text form of the answers; empty when the candidate skipped the questions. */
+  answer: text,
   sourceNotes: text,
   generatedAnswer: text,
-  /** Opis projektu; absent on applications sent before the four questions. */
-  projectDescription: projectDescriptionSchema.optional(),
+  /**
+   * Opis projektu, possibly partial or empty because the questions are optional; absent only on
+   * applications sent before the four questions.
+   */
+  projectDescription: projectDescriptionDraftSchema.optional(),
   /** Legacy: edit time of a hand-edited text from earlier test saves; no longer produced or shown. */
   textEditedAt: z.iso.datetime().optional(),
   score: z.number().int().min(0).max(100),
@@ -192,6 +196,8 @@ export const stateSchema = z
       )
         problem("Invalid application reference");
       keys.add(key);
+      if (!a.projectDescription && a.answer.length < MIN_APPLICATION_ANSWER_LENGTH)
+        problem("Missing application text");
       if (a.events[0]?.stage !== "submitted" || a.events.at(-1)?.stage !== a.stage)
         problem("Invalid application history");
       for (let i = 1; i < a.events.length; i++) {
@@ -246,7 +252,7 @@ export type Action =
       jobId: string;
       notes: string;
       generated: string;
-      projectDescription: ProjectDescription;
+      projectDescription: ProjectDescriptionDraft;
       consent: boolean;
     }
   | { type: "save_description"; description: ProjectDescription; replaceId?: string }
@@ -336,8 +342,7 @@ export function transition(
     const p = candidate();
     const job = s.jobs.find((x) => x.id === action.jobId && x.publicationStatus === "published");
     if (!job) return fail("Oferta nie jest dostępna.");
-    const description = projectDescriptionSchema.safeParse(action.projectDescription);
-    if (!description.success) return fail("Odpowiedz na wszystkie 4 pytania.");
+    const description = projectDescriptionDraftSchema.parse(action.projectDescription);
     if (!action.consent) fail("Zatwierdź treść i zgodę na przesłanie aplikacji.");
     if (s.applications.some((x) => x.candidateId === p.id && x.jobId === job.id))
       fail("Aplikacja na tę ofertę została już wysłana.");
@@ -350,10 +355,10 @@ export function transition(
         jobTitle: job.title,
         candidateName: p.name,
         cv: p.cv,
-        answer: composeApplicationText(description.data),
+        answer: composeApplicationText(description),
         sourceNotes: action.notes,
         generatedAnswer: action.generated,
-        projectDescription: description.data,
+        projectDescription: description,
         score: p.exampleScore,
         summary: p.exampleSummary,
         stage: "submitted",
