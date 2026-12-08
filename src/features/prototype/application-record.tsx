@@ -1,5 +1,6 @@
 import type { ReactNode, Ref } from "react";
 import { BackLink } from "@/components/back-link";
+import { Window } from "@/components/window";
 import { ProcessTimeline } from "@/components/process-timeline";
 import { RecordSheet } from "@/components/record-sheet";
 import { ApplicationAnswer } from "./application-answer";
@@ -45,61 +46,76 @@ export function ApplicationRecord({
   const submitted = history[0];
   return (
     <article className="recruiting-record">
-      <header className="recruiting-header">
-        <nav aria-label="Ścieżka nawigacji" className="record-breadcrumb">
-          <BackLink to={candidate ? "/app/aplikacje" : "/app/kandydaci"}>
-            {candidate ? "Moje aplikacje" : "Kandydaci"}
-          </BackLink>
-          <span aria-hidden="true">/</span>
-          <span aria-current="page">{title}</span>
-        </nav>
-        <h1>{title}</h1>
-        <div className="record-meta">
-          <span>
-            {context} · {companyName}
-          </span>
-          <span className="record-stage" tabIndex={-1} ref={statusRef}>
-            {stageLabels[application.stage]}
-          </span>
-          <MatchScore score={application.score} />
-          {submitted && (
-            <span>
-              Złożona:{" "}
-              <time dateTime={submitted.at}>{dateTimeFormat.format(new Date(submitted.at))}</time>
-            </span>
-          )}
-        </div>
-      </header>
+      <nav aria-label="Ścieżka nawigacji" className="record-breadcrumb k1-crumb">
+        <BackLink to={candidate ? "/app/aplikacje" : "/app/kandydaci"}>
+          {candidate ? "Moje aplikacje" : "Kandydaci"}
+        </BackLink>
+        <span aria-hidden="true">/</span>
+        <span aria-current="page">{title}</span>
+      </nav>
       <div className="recruiting-layout">
-        <RecordSheet
-          label={candidate ? "Twoja wysłana aplikacja" : "Materiały kandydata"}
-          sections={[
-            {
-              value: "project",
-              label: "Projekt",
-              content: <ApplicationAnswer application={application} />,
-            },
-            {
-              value: "cv",
-              label: "CV",
-              content: (
-                <>
-                  <h3>CV z momentu aplikowania</h3>
-                  <CvAttachment
-                    candidateId={application.candidateId}
-                    fallbackText={application.cv}
-                    layout="row"
-                    preview
-                  />
-                </>
-              ),
-            },
-          ]}
-          footer={footer}
+        <Window
+          title={candidate ? "Aplikacja" : "Kandydat"}
+          as="div"
+          panel={false}
+          className="recruiting-main"
+          footer={`etap: ${stageLabels[application.stage].toLocaleLowerCase("pl")}`}
         >
-          {children}
-        </RecordSheet>
-        <aside className="recruiting-margin" aria-label="Historia i podsumowanie">
+          <header className="recruiting-header">
+            <h1>{title}</h1>
+            <div className="record-meta">
+              <span>
+                {context} · {companyName}
+              </span>
+              <span className="record-stage" tabIndex={-1} ref={statusRef}>
+                {stageLabels[application.stage]}
+              </span>
+              <MatchScore score={application.score} />
+              {submitted && (
+                <span>
+                  Złożona{" "}
+                  <time className="k1-stamp" dateTime={submitted.at}>
+                    {dateTimeFormat.format(new Date(submitted.at))}
+                  </time>
+                </span>
+              )}
+            </div>
+          </header>
+          <RecordSheet
+            label={candidate ? "Twoja wysłana aplikacja" : "Materiały kandydata"}
+            sections={[
+              {
+                value: "project",
+                label: "Projekt",
+                content: <ApplicationAnswer application={application} />,
+              },
+              {
+                value: "cv",
+                label: "CV",
+                content: (
+                  <>
+                    <h3>CV z momentu aplikowania</h3>
+                    <CvAttachment
+                      candidateId={application.candidateId}
+                      fallbackText={application.cv}
+                      layout="row"
+                      preview
+                    />
+                  </>
+                ),
+              },
+            ]}
+            footer={footer}
+          >
+            {children}
+          </RecordSheet>
+        </Window>
+        <Window
+          title="Historia"
+          as="aside"
+          className="recruiting-margin"
+          aria-label="Historia i podsumowanie"
+        >
           <section aria-labelledby="process-heading">
             <h2 id="process-heading">Historia procesu</h2>
             <ProcessTimeline
@@ -115,7 +131,7 @@ export function ApplicationRecord({
             <h2 id="summary-heading">Podsumowanie</h2>
             <p>{application.summary}</p>
           </section>
-        </aside>
+        </Window>
       </div>
     </article>
   );

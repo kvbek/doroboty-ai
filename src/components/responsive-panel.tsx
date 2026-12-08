@@ -1,5 +1,5 @@
 import { useState, useSyncExternalStore, type ReactNode } from "react";
-import { SlidersHorizontal } from "lucide-react";
+import { SlidersHorizontal, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -15,6 +15,14 @@ function subscribe(notify: () => void) {
   media.addEventListener("change", notify);
   return () => media.removeEventListener("change", notify);
 }
+/** True at the width where filters move from an inline window into a dialog. */
+export function useCompactLayout() {
+  return useSyncExternalStore(
+    subscribe,
+    () => window.matchMedia(query).matches,
+    () => false,
+  );
+}
 export function ResponsivePanel({
   title,
   description,
@@ -26,11 +34,7 @@ export function ResponsivePanel({
   children: ReactNode;
   resultCount: number;
 }) {
-  const mobile = useSyncExternalStore(
-    subscribe,
-    () => window.matchMedia(query).matches,
-    () => false,
-  );
+  const mobile = useCompactLayout();
   const [open, setOpen] = useState(false);
   if (!mobile) return children;
   return (
@@ -45,7 +49,7 @@ export function ResponsivePanel({
           <DialogClose
             render={<Button variant="outline" size="icon-sm" aria-label="Zamknij filtry" />}
           >
-            ×
+            <X aria-hidden="true" />
           </DialogClose>
         </div>
         <DialogDescription className="pp-filter-help">{description}</DialogDescription>

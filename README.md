@@ -1,19 +1,18 @@
 # DoRoboty.ai — AIPH3 prototype
 
-A frontend-only job marketplace for participants to extend and test. Built with React, TypeScript and Vite, using Base UI components. The required visual direction for new and changed screens is the accepted Poster People design system.
+A frontend-only job marketplace for participants to extend and test. Built with React, TypeScript and Vite, using Base UI components. The required visual direction for new and changed screens is K1 "okno na beżowym biurku", a retro desk ([decision 0002](docs/decisions/0002-k1-retro-desk-visual-direction.md)).
 
 ## Design system — start here for UI work
 
-Read [project integration instructions](docs/design-system/README.md), [host implementation rules](docs/design-system/IMPLEMENTATION.md) and [application acceptance checklist](docs/design-system/VERIFICATION.md), then [design.md](docs/design-system/agent-kit/design.md), [component API](docs/design-system/agent-kit/components/API.md) and the relevant [human documentation](docs/design-system/agent-kit/reference/index.html). The complete 67-file kit is stored under docs/design-system/agent-kit, including reusable CSS/JS, component states, listing/offer examples, screenshots, Geist Serif with license and illustration. No other chat or global skill is required.
+Read the [project integration guide](docs/design-system/README.md), then the K1 reference in the project skill [design-system-retro-desk](.claude/skills/design-system-retro-desk/SKILL.md): grammar, [visual system](.claude/skills/design-system-retro-desk/references/visual-system.md), [screen recipes](.claude/skills/design-system-retro-desk/references/screen-recipes.md) and the eight reference screens in `examples/screens.html` and `references/screenshots/`. Then read the [host implementation rules](docs/design-system/IMPLEMENTATION.md) and [acceptance checklist](docs/design-system/VERIFICATION.md).
+
+Build UI from the K1 host layer (`--k1-*` tokens, `src/app/k1.css`, `Window`/`DateStamp`, Base UI components with `render`). Preserve application behavior and hash routing. For every UI task, compare the affected anatomy, type roles, state and keyboard behavior with the reference screenshots; a green gate alone does not establish visual acceptance. AGENTS.md and CLAUDE.md enforce the same direction.
 
 ```sh
 npm run design-system:check
-npm run design-system:dev
 ```
 
-With Node 24, the first command verifies the preserved kit and examples; the second serves a separate local preview at http://127.0.0.1:8952/. No kit installation is needed. The main app uses port 3001 as below.
-
-Build UI from this system, adapting its anatomy and visual roles into the existing React/Base UI components and host tokens. Preserve application behavior and hash routing; do not replace product state with the standalone demo fixtures/controllers. The application has a host adaptation. For every UI task, compare the affected anatomy, type roles, state and keyboard behavior with the reference; passing kit checks alone does not establish visual acceptance. See the integration guide for exact reading order, assets, React mapping, responsive rules and verification. AGENTS.md and CLAUDE.md enforce the same direction.
+This verifies the superseded Poster People kit in docs/design-system/agent-kit, which is kept byte-identical as the source of the local people illustration.
 
 ## Run
 

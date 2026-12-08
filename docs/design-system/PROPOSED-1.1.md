@@ -1,5 +1,7 @@
 # Historical Poster People 1.1 proposal — superseded
 
+Poster People itself was superseded by K1 retro desk on 2026-12-08 ([decision 0002](../decisions/0002-k1-retro-desk-visual-direction.md)). Keep this file as history only.
+
 This earlier proposal is **not an approved standalone reference release** and must not be used as active implementation guidance. Wojtek subsequently requested project documentation updates to prevent the audited mistakes. The active rules are now in [README.md](README.md), [IMPLEMENTATION.md](IMPLEMENTATION.md) and [VERIFICATION.md](VERIFICATION.md).
 
 The proposal originally grouped workspace shell, editable form, record/detail surface, ResponsivePanel, persistent save and feedback recipes. The corrected implementation distinguishes them as follows:

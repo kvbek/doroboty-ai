@@ -1,10 +1,12 @@
 # Design-system integration status
 
-This is a receiving-application snapshot as of November 2, 2026. The immutable reference remains Poster People v1.0.0 (67 files). User-requested host implementation/documentation does not imply a new source-kit release, publishing or approval of every application screen.
+This is a receiving-application snapshot, last updated December 8, 2026. The required direction is K1 retro desk ([decision 0002](../decisions/0002-k1-retro-desk-visual-direction.md)); the Poster People v1.0.0 kit (67 files) remains immutable as a superseded reference and illustration source. Rows below dated before the K1 adoption describe behavior contracts that still hold; their Poster People visual values were replaced by the K1 host layer.
 
 Engineering task paths below refer to the full development repository and are deliberately not distributed in participant packages. All current component contracts and open findings are self-contained in this directory; task history and ignored screenshots are optional supporting evidence.
 
 ## Implemented work and evidence
+
+**K1 adoption (2026-12-08):** host tokens, `Window`/`DateStamp`, key-style primitives, menubar/person menu/dock shell and every product screen moved to K1. Evidence and remaining gaps: `docs/tasks/k1-portal-implementation.md`.
 
 | Area                   | Implemented contract                                                                                                           | Engineering evidence                                                        |
 | ---------------------- | ------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------- |
@@ -22,6 +24,8 @@ Read the current [host catalog](HOST-COMPONENTS.md), [record APIs](RECORDS.md) a
 Candidate submitted detail now also uses the shared ApplicationRecord composition, with owner-filtered stage/date history, CV-only snapshot preview and focused two-step withdrawal. Repository-only execution evidence: `docs/tasks/candidate-submitted-record-redesign.md`. This does not resolve the company-page audit below.
 
 ## Open company-page findings
+
+NH-02 and NH-03 were written against Poster People surfaces. The company page now uses K1 windows and panels; re-audit them under K1 before closing or rewording them.
 
 The Northstar Health audit (`docs/tasks/northstar-company-design-audit.md`) was read-only. The following findings are **open**, not fixed by the later confetti work or this documentation update:
 

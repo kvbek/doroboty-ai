@@ -10,7 +10,7 @@ const description: ProjectDescription = {
   ownWork: "Napisanie kodu indeksowania i zestawu testów",
   role: "member",
   ownership: "Sposób indeksowania był moją decyzją, zakres ustalał lider",
-  effectType: "quality",
+  effectTypes: ["quality"],
   effect: "18% wyszukiwań bez wyniku → 7%",
 };
 const answer = composeApplicationText(description);
@@ -84,7 +84,12 @@ describe("coherent browser scenario", () => {
         id: "old",
         candidateId: "candidate-anna",
         savedAt: time,
-        description: { ...rest, effectType: "not_measured", usage: "Zespół przez pół roku" },
+        description: {
+          ...rest,
+          effectTypes: undefined,
+          effectType: "not_measured",
+          usage: "Zespół przez pół roku",
+        },
       },
     ];
     legacy.drafts = [
@@ -101,6 +106,7 @@ describe("coherent browser scenario", () => {
     const parsed = stateSchema.parse(legacy);
     expect(parsed.applications.at(-1)?.projectDescription).toEqual(description);
     expect(parsed.savedDescriptions[0].description.effect).toBe("Zespół przez pół roku");
+    expect(parsed.savedDescriptions[0].description.effectTypes).toEqual(["not_measured"]);
     expect(parsed.drafts[0].projectDescription).toEqual({ context: "Początek", effect: "7%" });
   });
   it("keeps applications sent before the four questions valid", () => {

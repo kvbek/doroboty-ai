@@ -1,18 +1,43 @@
-/* Poster People host adaptation. Reference kit remains immutable. */
+/* K1 "okno na beżowym biurku" host adaptation, the required direction (docs/decisions/0002-k1-retro-desk-visual-direction.md).
+   Variable names are kept so existing Base UI primitives and screens keep working.
+   The superseded Poster People kit in docs/design-system/agent-kit remains immutable. */
 :root {
   color-scheme: light;
 
-  --theme-name: "Poster People";
+  /* K1 roles. Contrast pairs: docs in .claude/skills/design-system-retro-desk/references/visual-system.md */
+  --k1-desk: #ded2ba;
+  --k1-desk-dot: #cbbd9f;
+  --k1-window: #f7f1e4;
+  --k1-panel: #fffdf8;
+  --k1-tab-off: #e9e2d3;
+  --k1-hover: #efe6d2;
+  --k1-select: #f6e7a8;
+  --k1-rule: #d8cfbd;
+  --k1-ink: #1a1814;
+  --k1-line: #000;
+  --k1-muted: #5f5848;
+  --k1-ai: #7a7262; /* panel only: 4.68:1 on panel, fails on window */
+  --k1-key: #2a2620;
+  --k1-key-ink: #fffdf8;
+  --k1-stamp: #a8321f; /* date stamps only */
+  --k1-error: #9e3523;
+  --k1-success: #2e6537;
+  --k1-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+  --k1-mono: ui-monospace, "SF Mono", Menlo, Consolas, "Courier New", monospace;
+  --k1-gutter: 14px;
+  --k1-shadow: 0 50px 80px -50px rgba(0, 0, 0, 0.3), 0 2px 0 rgba(0, 0, 0, 0.08);
+
+  --theme-name: "K1 retro desk";
   --theme-icon-family: "Lucide";
   --theme-icon-style: "outlined";
   --icon-light-display: none;
   --icon-regular-display: inline;
   --icon-bold-display: none;
 
-  --gui-font-brand: "Geist Serif", Georgia, serif;
-  --gui-font-ui: Arial, Helvetica, system-ui, sans-serif;
-  --gui-font-editorial: "Geist Serif", Georgia, serif;
-  --gui-font-data: Arial, Helvetica, system-ui, sans-serif;
+  --gui-font-brand: var(--k1-sans);
+  --gui-font-ui: var(--k1-sans);
+  --gui-font-editorial: var(--k1-sans);
+  --gui-font-data: var(--k1-mono);
   --font-ui: var(--gui-font-ui);
   --font-brand: var(--gui-font-brand);
   --font-editorial: var(--gui-font-editorial);
@@ -20,9 +45,9 @@
   --weight-ui-regular: 400;
   --weight-ui-medium: 500;
   --weight-ui-heavy: 600;
-  --weight-brand-regular: 400;
-  --weight-brand-medium: 400;
-  --weight-brand-heavy: 400;
+  --weight-brand-regular: 700;
+  --weight-brand-medium: 700;
+  --weight-brand-heavy: 700;
   --weight-editorial-regular: 400;
   --weight-editorial-medium: 500;
   --weight-editorial-heavy: 600;
@@ -70,86 +95,86 @@
   --gui-tracking-xl: 0.02em;
 
   --gui-radius-zero: 0;
-  --gui-radius-xs: 5px;
-  --gui-radius-s: 18px;
-  --gui-radius-m: 24px;
-  --gui-radius-l: 24px;
-  --gui-radius-xl: 24px;
+  --gui-radius-xs: 2px;
+  --gui-radius-s: 6px;
+  --gui-radius-m: 6px;
+  --gui-radius-l: 6px;
+  --gui-radius-xl: 6px;
   --gui-radius-full: 9999px;
   --radius: var(--gui-radius-s);
 
-  --gui-neutral-1: #ffffff;
-  --gui-neutral-1-transparent: #ffffff33;
-  --gui-neutral-2: #ffffff;
-  --gui-neutral-2-transparent: #fbfbfb33;
-  --gui-neutral-3: #f4f4f0;
-  --gui-neutral-3-transparent: #f4f4f433;
-  --gui-neutral-4: #d8d5d1;
-  --gui-neutral-4-transparent: #e7e7e733;
-  --gui-neutral-5: #cdcdcd;
-  --gui-neutral-5-transparent: #cdcdcd33;
-  --gui-neutral-6: #a1a1a1;
-  --gui-neutral-6-transparent: #a1a1a133;
-  --gui-neutral-7: #7d7d7d;
-  --gui-neutral-7-transparent: #7d7d7d33;
-  --gui-neutral-8: #5e5a5c;
-  --gui-neutral-8-transparent: #55555533;
-  --gui-neutral-9: #333333;
-  --gui-neutral-9-transparent: #33333333;
-  --gui-neutral-10: #181818;
-  --gui-color-1: #ff90e8;
-  --gui-color-2: #181818;
-  --gui-color-2-transparent: #085e5533;
-  --gui-color-3: #ffe45b;
-  --gui-color-3-transparent: #ffed9b33;
-  --gui-color-4: #ffb5aa;
-  --gui-color-4-transparent: #ffb5aa33;
-  /* Noninteractive Match Score facts: red → orange → yellow → vivid green. */
-  --gui-match-red: #ff6b79;
-  --gui-match-orange: #ffb15c;
-  --gui-match-yellow: #ffe45b;
-  --gui-match-green: #00c853;
-  --gui-success: #00906c;
-  --gui-warning: #ffea00;
-  --gui-warning-transparent: #ffea0033;
-  --gui-error: #fc032d;
+  --gui-neutral-1: #fffdf8;
+  --gui-neutral-1-transparent: #fffdf833;
+  --gui-neutral-2: #fffdf8;
+  --gui-neutral-2-transparent: #fffdf833;
+  --gui-neutral-3: #f7f1e4;
+  --gui-neutral-3-transparent: #f7f1e433;
+  --gui-neutral-4: #efe6d2;
+  --gui-neutral-4-transparent: #efe6d233;
+  --gui-neutral-5: #d8cfbd;
+  --gui-neutral-5-transparent: #d8cfbd33;
+  --gui-neutral-6: #5f5848;
+  --gui-neutral-6-transparent: #5f584833;
+  --gui-neutral-7: #5f5848;
+  --gui-neutral-7-transparent: #5f584833;
+  --gui-neutral-8: #5f5848;
+  --gui-neutral-8-transparent: #5f584833;
+  --gui-neutral-9: #2a2620;
+  --gui-neutral-9-transparent: #2a262033;
+  --gui-neutral-10: #1a1814;
+  --gui-color-1: #f6e7a8;
+  --gui-color-2: #1a1814;
+  --gui-color-2-transparent: #1a181433;
+  --gui-color-3: #f3de8a;
+  --gui-color-3-transparent: #f3de8a33;
+  --gui-color-4: #f2c49b;
+  --gui-color-4-transparent: #f2c49b33;
+  /* Noninteractive Match Score facts, tinted for beige (K1 proposal). Text stays ink. */
+  --gui-match-red: #edb3a6;
+  --gui-match-orange: #f2c49b;
+  --gui-match-yellow: #f3de8a;
+  --gui-match-green: #d3e6c8;
+  --gui-success: #2e6537;
+  --gui-warning: #f3de8a;
+  --gui-warning-transparent: #f3de8a33;
+  --gui-error: #9e3523;
   --gui-neutral-10-transparent: #00000033;
-  --gui-backdrop: #18181899;
-  --gui-color-1-transparent: #ffe0f7;
-  --gui-success-transparent: #00906c33;
-  --gui-error-transparent: #fc032d33;
+  --gui-backdrop: rgba(26, 24, 20, 0.35);
+  --gui-color-1-transparent: #efe6d2;
+  --gui-success-transparent: #2e653722;
+  --gui-error-transparent: #9e352318;
 
-  --gui-canvas: #f4f4f0;
-  --gui-surface: var(--gui-neutral-2);
-  --gui-surface-muted: var(--gui-neutral-3);
+  --gui-canvas: var(--k1-desk);
+  --gui-surface: var(--k1-window);
+  --gui-surface-muted: var(--k1-tab-off);
   --gui-text: var(--gui-neutral-10);
-  --gui-text-muted: #5e5a5c;
+  --gui-text-muted: var(--k1-muted);
   --gui-text-muted-accessible: var(--gui-neutral-8);
-  --gui-edge: #181818;
+  --gui-edge: var(--k1-ink);
   --gui-accent: var(--gui-color-1);
-  --gui-accent-text: #181818;
-  /* Dark labels on pink actions. */
+  --gui-accent-text: var(--k1-ink);
+  /* Ink labels on mustard selections. */
   --gui-accent-text-accessible: var(--gui-neutral-10);
   --gui-danger: var(--gui-error);
-  --gui-focus: #181818;
+  --gui-focus: var(--k1-ink);
   --gui-link: var(--gui-color-2);
-  --gui-control: #ffffff;
-  --gui-control-hover: var(--gui-neutral-4);
-  --gui-control-disabled: var(--gui-neutral-3);
-  --gui-control-readonly: var(--gui-neutral-2);
+  --gui-control: var(--k1-panel);
+  --gui-control-hover: var(--k1-hover);
+  --gui-control-disabled: var(--k1-window);
+  --gui-control-readonly: var(--k1-window);
 
   --gui-shadow-none: none;
   --gui-shadow-s: 0 2px 4px 0 #00000000;
-  --gui-shadow-m: inset 0 0 0 1px #181818;
-  --gui-shadow-l: 0 16px 48px 0 #00000000;
-  /* Visible ink contours; no offset shadows. */
-  --gui-edge-shadow: inset 0 0 0 1px #181818;
+  --gui-shadow-m: inset 0 0 0 1px var(--k1-ink);
+  --gui-shadow-l: var(--k1-shadow);
+  /* Visible ink contours; windows add the long soft K1 shadow. */
+  --gui-edge-shadow: inset 0 0 0 1px var(--k1-ink);
   --gui-divider-top-shadow: inset 0 1px var(--gui-edge);
   --gui-divider-bottom-shadow: inset 0 -1px var(--gui-edge);
   --gui-divider-inline-end-shadow: inset -1px 0 var(--gui-edge);
   --gui-accent-edge-shadow: none;
-  --gui-accent-bar-shadow: inset 4px 0 var(--gui-color-1);
-  --gui-control-shadow: inset 0 0 0 1px #181818;
+  --gui-accent-bar-shadow: inset 4px 0 var(--k1-select);
+  --gui-control-shadow: inset 0 0 0 1px var(--k1-ink);
   --gui-control-hover-shadow: none;
   --gui-control-focus-shadow: none;
   --gui-control-invalid-shadow: none;
@@ -250,8 +275,8 @@
   --card-foreground: var(--gui-text);
   --popover: var(--gui-neutral-1);
   --popover-foreground: var(--gui-text);
-  --primary: #ff90e8;
-  --primary-foreground: #181818;
+  --primary: var(--k1-key);
+  --primary-foreground: var(--k1-key-ink);
   --secondary: var(--gui-surface-muted);
   --secondary-foreground: var(--gui-text);
   --muted: var(--gui-surface-muted);

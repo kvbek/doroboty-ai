@@ -1,3 +1,4 @@
+import { Window } from "@/components/window";
 import { useRef, useState } from "react";
 import { ChevronDown } from "lucide-react";
 import { ConfirmDialog } from "@/components/confirm-dialog";
@@ -31,8 +32,9 @@ export function SavedDescriptionsSection({ items }: { items: SavedDescription[] 
   }
 
   return (
-    <section
-      className="prototype-panel mt-6 saved-descriptions"
+    <Window
+      title="Opisy projektów"
+      className="saved-descriptions"
       aria-labelledby="saved-descriptions-title"
     >
       <h2 id="saved-descriptions-title" ref={heading} tabIndex={-1}>
@@ -106,6 +108,6 @@ export function SavedDescriptionsSection({ items }: { items: SavedDescription[] 
           if (item) remove(item);
         }}
       />
-    </section>
+    </Window>
   );
 }

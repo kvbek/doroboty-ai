@@ -1,0 +1,57 @@
+/* Host recipes shared by screens outside the marketplace; K1 appearance lives in k1.css. */
+.prototype-form {
+  width: 100%;
+  padding: 18px;
+  background: var(--k1-panel);
+  border: 1px solid var(--k1-line);
+  border-radius: 4px;
+  box-shadow: none;
+}
+.prototype-panel .prototype-form {
+  padding: 0;
+  border: 0;
+}
+.field {
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+/* A brief decorative host extension; the portal never intercepts input or adds overflow.
+   K1: particles fly flat; nothing rotates. */
+.confetti-burst {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  overflow: hidden;
+  pointer-events: none;
+}
+.confetti-burst span {
+  position: absolute;
+  width: 6px;
+  height: 10px;
+  border-radius: 1px;
+  animation: confetti-burst 850ms ease-out both;
+}
+.confetti-burst span:nth-child(3n) {
+  width: 7px;
+  height: 7px;
+}
+@keyframes confetti-burst {
+  0% {
+    opacity: 1;
+    transform: translate(-50%, -50%);
+  }
+  55% {
+    opacity: 1;
+    transform: translate(calc(-50% + var(--confetti-peak-x)), calc(-50% + var(--confetti-y)));
+  }
+  100% {
+    opacity: 0;
+    transform: translate(calc(-50% + var(--confetti-x)), calc(-50% + var(--confetti-fall-y)));
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .confetti-burst {
+    display: none;
+  }
+}

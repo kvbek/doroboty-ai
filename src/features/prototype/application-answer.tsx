@@ -12,7 +12,7 @@ export function ApplicationAnswer({
       <>
         <h3>Tekst aplikacji</h3>
         <p className="record-caption">Aplikacja wysłana przed wprowadzeniem 4 pytań.</p>
-        <p>{application.answer}</p>
+        <p className="k1-readonly">{application.answer}</p>
       </>
     );
   return (

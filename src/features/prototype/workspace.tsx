@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { Link, Navigate, useNavigate, useParams, useSearchParams } from "react-router";
-import { CheckCircle2, FileText } from "lucide-react";
+import { CheckCircle2 } from "lucide-react";
+import { DateStamp, Window } from "@/components/window";
 import { ConfettiBurst, type ConfettiOrigin } from "@/components/confetti-burst";
 import { BackLink } from "@/components/back-link";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -46,16 +47,33 @@ export function PersonPicker() {
       : state.people;
   const safeNext = next && /^\/(?!\/)/.test(next) && !next.startsWith("/auth") ? next : null;
   return (
-    <section className="prototype-section max-w-4xl">
-      <h1>Wybierz osobę</h1>
-      <p className="mt-4 mb-8 text-muted-foreground">
-        Wybierz profil, z którego chcesz korzystać w prototypie. Hasło nie jest potrzebne.
-      </p>
-      <div className="grid gap-5 sm:grid-cols-2">
+    <Window
+      title="Wybierz osobę"
+      className="k1-narrow"
+      panel={false}
+      footer="to symulacja, nie logowanie · hasło nie jest potrzebne"
+    >
+      <div className="k1-window-heading">
+        <h1>Wybierz osobę</h1>
+        <p className="k1-m">Wybierz profil, z którego chcesz korzystać w prototypie.</p>
+      </div>
+      <div className="k1-cards two k1-window-body">
         {people.map((person) => (
-          <article key={person.id} className="prototype-panel">
-            <h2 className="text-xl">{person.name}</h2>
-            <p className="my-4 text-muted-foreground">{person.headline}</p>
+          <article key={person.id} className="prototype-panel person-card">
+            <span className="k1-av" aria-hidden="true">
+              {person.name[0]}
+            </span>
+            <div>
+              <span className="k1-kick">
+                {person.role === "candidate"
+                  ? "Kandydat"
+                  : person.role === "employer"
+                    ? "Pracodawca"
+                    : "Prowadzący"}
+              </span>
+              <h2>{person.name}</h2>
+              <p className="k1-m">{person.headline}</p>
+            </div>
             <Button
               variant="outline"
               onClick={() => {
@@ -74,7 +92,7 @@ export function PersonPicker() {
           </article>
         ))}
       </div>
-    </section>
+    </Window>
   );
 }
 export function RequireRole({
@@ -89,13 +107,13 @@ export function RequireRole({
   if (!person) return <PersonPicker />;
   if (role && person.role !== role)
     return (
-      <Empty>
+      <Empty title="Brak dostępu">
         <p className="mb-4">
           Ten widok jest dostępny dla{" "}
           {role === "candidate" ? "kandydata" : role === "employer" ? "pracodawcy" : "prowadzącego"}
           .
         </p>
-        <Link className={buttonVariants({ variant: "outline" })} to="/auth/sign-in">
+        <Link className={buttonVariants()} to="/auth/sign-in">
           Zmień osobę
         </Link>
       </Empty>
@@ -111,9 +129,9 @@ export function WorkspaceHome() {
     candidate ? a.candidateId === person.id : a.companyId === person.companyId,
   );
   return (
-    <>
+    <Window title="Przegląd" panel={false}>
       <PageTitle>Witaj, {person.name.split(" ")[0]}</PageTitle>
-      <div className="grid gap-5 sm:grid-cols-3">
+      <div className="k1-cards three k1-window-body">
         {[
           ["Aplikacje", applications.length],
           [
@@ -128,13 +146,13 @@ export function WorkspaceHome() {
               .length,
           ],
         ].map(([label, value]) => (
-          <div className="prototype-panel" key={label}>
-            <p className="text-muted-foreground">{label}</p>
-            <strong className="mt-3 block text-3xl">{value}</strong>
+          <div className="prototype-panel metric-panel" key={label}>
+            <p className="k1-kick">{label}</p>
+            <strong>{value}</strong>
           </div>
         ))}
       </div>
-      <div className="mt-8 flex flex-wrap gap-3">
+      <div className="k1-window-actions">
         <Link className={buttonVariants()} to={candidate ? "/oferty" : "/app/kandydaci"}>
           {candidate ? "Przeglądaj oferty" : "Przejrzyj kandydatów"}
         </Link>
@@ -145,7 +163,7 @@ export function WorkspaceHome() {
           {candidate ? "Edytuj profil" : "Zarządzaj ofertami"}
         </Link>
       </div>
-    </>
+    </Window>
   );
 }
 export function ProfilePage({ preview = false }: { preview?: boolean }) {
@@ -169,56 +187,63 @@ export function ProfilePage({ preview = false }: { preview?: boolean }) {
       setMessage("Profil został zapisany.");
   }
   return (
-    <>
-      <PageTitle
-        action={
-          <Link
-            to={preview ? "/app/profil" : "/app/profil/podglad"}
-            className={buttonVariants({ variant: "outline" })}
-          >
-            {preview ? "Edytuj profil" : "Podgląd profilu"}
-          </Link>
-        }
-      >
-        {preview ? person.name : "Twój profil"}
-      </PageTitle>
-      {preview ? (
-        <div className="prototype-panel space-y-4">
-          <h2>{person.headline}</h2>
-          <p>{person.location}</p>
-          <p>{person.bio}</p>
-        </div>
-      ) : (
-        <form onSubmit={save} className="prototype-panel prototype-form">
-          <Field label="Imię i nazwisko">
-            <Input name="name" required maxLength={200} defaultValue={person.name} />
-          </Field>
-          <Field label="Nagłówek zawodowy">
-            <Input name="headline" required maxLength={200} defaultValue={person.headline} />
-          </Field>
-          <Field label="Lokalizacja">
-            <Input name="location" required maxLength={200} defaultValue={person.location} />
-          </Field>
-          <Field label="O mnie">
-            <Textarea name="bio" maxLength={12000} defaultValue={person.bio} />
-          </Field>
-          <Button type="submit">Zapisz profil</Button>
-          {message && <p role="status">{message}</p>}
-        </form>
-      )}
-      <section className="prototype-panel mt-6">
-        <h2 className="mb-4 flex items-center gap-2">
-          <FileText className="size-5" />
+    <div className="k1-stack">
+      <Window title={preview ? "Podgląd profilu" : "Profil"} panel={false}>
+        <PageTitle
+          action={
+            <Link
+              to={preview ? "/app/profil" : "/app/profil/podglad"}
+              className={buttonVariants({ variant: "outline" })}
+            >
+              {preview ? "Edytuj profil" : "Podgląd profilu"}
+            </Link>
+          }
+        >
+          {preview ? person.name : "Twój profil"}
+        </PageTitle>
+        {preview ? (
+          <div className="prototype-panel k1-window-body space-y-3">
+            <h2>{person.headline}</h2>
+            <p className="k1-m">{person.location}</p>
+            <p className="k1-human">{person.bio}</p>
+          </div>
+        ) : (
+          <form onSubmit={save} className="prototype-panel prototype-form k1-window-body">
+            <Field label="Imię i nazwisko">
+              <Input name="name" required maxLength={200} defaultValue={person.name} />
+            </Field>
+            <Field label="Nagłówek zawodowy">
+              <Input name="headline" required maxLength={200} defaultValue={person.headline} />
+            </Field>
+            <Field label="Lokalizacja">
+              <Input name="location" required maxLength={200} defaultValue={person.location} />
+            </Field>
+            <Field label="O mnie">
+              <Textarea name="bio" maxLength={12000} defaultValue={person.bio} />
+            </Field>
+            <div className="k1-form-actions">
+              {message && (
+                <p role="status" className="k1-ok">
+                  {message}
+                </p>
+              )}
+              <Button type="submit">Zapisz profil</Button>
+            </div>
+          </form>
+        )}
+      </Window>
+      <Window title="CV" aria-labelledby="profile-cv-title">
+        <h2 id="profile-cv-title" className="mb-3">
           CV
         </h2>
         <CvAttachment candidateId={person.id} fallbackText={person.cv} />
-      </section>
+      </Window>
       <SavedDescriptionsSection
         items={state.savedDescriptions
           .filter((item) => item.candidateId === person.id)
           .sort((a, b) => b.savedAt.localeCompare(a.savedAt))}
       />
-    </>
+    </div>
   );
 }
 export function SavedPage() {
@@ -228,19 +253,32 @@ export function SavedPage() {
     state.saved.some((x) => x.candidateId === person.id && x.jobId === job.id),
   );
   return (
-    <>
+    <Window
+      title="Zapisane"
+      panel={false}
+      footer={`${jobs.length} ${jobs.length === 1 ? "zapisana oferta" : "zapisanych ofert"}`}
+    >
       <PageTitle>Zapisane oferty</PageTitle>
       {jobs.length ? (
-        jobs.map((job) => <JobCard key={job.id} job={job} saved />)
+        <div className="k1-panel k1-panel-flush">
+          <div className="pp-job-list">
+            {jobs.map((job) => (
+              <JobCard key={job.id} job={job} saved />
+            ))}
+          </div>
+        </div>
       ) : (
-        <Empty>
-          <p className="mb-4">Nie masz jeszcze zapisanych ofert.</p>
-          <Link className={buttonVariants({ variant: "outline" })} to="/oferty">
+        <div className="k1-panel k1-empty">
+          <p>
+            Nie masz jeszcze zapisanych ofert. Zapisz ofertę zakładką przy roli, żeby wrócić do niej
+            później.
+          </p>
+          <Link className={buttonVariants()} to="/oferty">
             Przeglądaj oferty
           </Link>
-        </Empty>
+        </div>
       )}
-    </>
+    </Window>
   );
 }
 export function ApplyPage() {
@@ -293,12 +331,12 @@ export function ApplyPage() {
   );
   if (existing && !submitted)
     return (
-      <section className="prototype-section">
-        <Notice>Aplikacja na tę ofertę została już wysłana.</Notice>
+      <Window title="Aplikacja wysłana" className="k1-narrow">
+        <p className="mb-4">Aplikacja na tę ofertę została już wysłana.</p>
         <Link to={`/app/aplikacje/${existing.id}`} className={buttonVariants()}>
           Zobacz aplikację
         </Link>
-      </section>
+      </Window>
     );
   function submit(e: FormEvent) {
     e.preventDefault();
@@ -329,145 +367,163 @@ export function ApplyPage() {
     }
   }
   return (
-    <section className="pp-container application-page">
-      <BackLink to={`/oferty/${job.slug}`}>Wróć do oferty</BackLink>
+    <section className="application-page">
       <header className="application-header">
+        <nav className="k1-crumb" aria-label="Ścieżka nawigacji">
+          <BackLink to={`/oferty/${job.slug}`}>Wróć do oferty</BackLink>
+        </nav>
         <h1>Aplikuj na ofertę</h1>
         <p>Sprawdź ofertę i opisz jeden projekt lub inicjatywę, które pokazują Twoją pracę.</p>
       </header>
-      <div className="application-layout">
-        <ApplicationOfferPreview job={job} />
-        <form
-          noValidate
-          onSubmit={submit}
-          className="record-sheet application-form"
-          aria-labelledby="application-form-title"
+      <div className="application-layout k1-grid l">
+        <Window title="Oferta" as="div" panel={false} className="application-context">
+          <ApplicationOfferPreview job={job} />
+        </Window>
+        <Window
+          title="Aplikacja"
+          as="div"
+          panel={false}
+          className="application-window"
+          footer={
+            submitted
+              ? "aplikacja wysłana"
+              : draft
+                ? "szkic zapisany w tej przeglądarce"
+                : "szkic nie jest jeszcze zapisany"
+          }
         >
-          <header className="application-form-intro">
-            <h2 id="application-form-title">Twoja aplikacja</h2>
-            <p>
-              Aplikujesz jako <strong>{person.name}</strong>.
-            </p>
-          </header>
-          <section className="application-form-section" aria-labelledby="application-cv-title">
-            <h3 id="application-cv-title">Twoje CV</h3>
-            <p className="application-help">Do aplikacji dołączymy CV z Twojego profilu.</p>
-            <CvAttachment
-              candidateId={person.id}
-              fallbackText={person.cv}
-              layout="row"
-              contextLabel="CV z Twojego profilu"
-            />
-          </section>
-          {legacyAnswer && (
-            <div className="application-form-section">
-              <Notice>
-                Ten szkic powstał przed wprowadzeniem 4 pytań. Twoja wcześniejsza odpowiedź nie
-                zostanie wysłana, ale możesz z niej skorzystać: „{legacyAnswer}”
-              </Notice>
-            </div>
-          )}
-          <ProjectDescriptionFields
-            value={description}
-            onChange={(value) => {
-              setDescription(value);
-              setConsent(false);
-            }}
-            errors={errors}
-            disabled={submitted}
-            fieldRefs={fieldRefs}
-            beforeQuestions={
-              <UseSavedDescriptionControl
-                saved={savedDescriptions}
-                formHasAnswers={!isProjectDescriptionEmpty(description)}
-                disabled={submitted}
-                onUse={(item) => {
-                  setDescription(structuredClone(item.description));
-                  setConsent(false);
-                  setLoadedFromId(item.id);
-                  setMessage("Wczytano zapisany opis projektu.");
-                  window.setTimeout(() => fieldRefs.current.context?.focus(), 0);
-                }}
-              />
-            }
-          />
-          <SaveDescriptionControl
-            description={description}
-            saved={savedDescriptions}
-            preselectId={loadedFromId}
-            disabled={submitted}
-            onInvalid={() => {
-              setDescriptionChecked(true);
-              focusFirstProblem();
-            }}
-            onSaved={setMessage}
-          />
-          <RecruiterPreview description={cleaned} />
-          <div className="application-form-section application-submit">
-            <label className="application-consent">
-              <Checkbox
-                id="application-consent"
-                disabled={submitted}
-                checked={consent}
-                onCheckedChange={(v) => setConsent(v)}
-                aria-invalid={consentInvalid || undefined}
-                aria-describedby={consentInvalid ? "application-consent-error" : undefined}
-                aria-label="Zatwierdzam treść i przesłanie aplikacji"
-              />
-              <span>
-                Zatwierdzam treść aplikacji i przesłanie profilu oraz przykładowego CV pracodawcy.
-              </span>
-            </label>
-            {consentInvalid && (
-              <p id="application-consent-error" className="error-message" role="alert">
-                Zatwierdź treść aplikacji i jej przesłanie pracodawcy.
+          <form
+            noValidate
+            onSubmit={submit}
+            className="record-sheet application-form"
+            aria-labelledby="application-form-title"
+          >
+            <header className="application-form-intro">
+              <h2 id="application-form-title">Twoja aplikacja</h2>
+              <p>
+                Aplikujesz jako <strong>{person.name}</strong>.
               </p>
+            </header>
+            <section className="application-form-section" aria-labelledby="application-cv-title">
+              <h3 id="application-cv-title">Twoje CV</h3>
+              <p className="application-help">Do aplikacji dołączymy CV z Twojego profilu.</p>
+              <CvAttachment
+                candidateId={person.id}
+                fallbackText={person.cv}
+                layout="row"
+                contextLabel="CV z Twojego profilu"
+              />
+            </section>
+            {legacyAnswer && (
+              <div className="application-form-section">
+                <Notice>
+                  Ten szkic powstał przed wprowadzeniem 4 pytań. Twoja wcześniejsza odpowiedź nie
+                  zostanie wysłana, ale możesz z niej skorzystać: „{legacyAnswer}”
+                </Notice>
+              </div>
             )}
-            <div className="application-actions">
-              <Button
-                ref={sendButton}
-                type="submit"
-                disabled={submitted}
-                className="application-send"
+            <ProjectDescriptionFields
+              value={description}
+              onChange={(value) => {
+                setDescription(value);
+                setConsent(false);
+              }}
+              errors={errors}
+              disabled={submitted}
+              fieldRefs={fieldRefs}
+              beforeQuestions={
+                <UseSavedDescriptionControl
+                  saved={savedDescriptions}
+                  formHasAnswers={!isProjectDescriptionEmpty(description)}
+                  disabled={submitted}
+                  onUse={(item) => {
+                    setDescription(structuredClone(item.description));
+                    setConsent(false);
+                    setLoadedFromId(item.id);
+                    setMessage("Wczytano zapisany opis projektu.");
+                    window.setTimeout(() => fieldRefs.current.context?.focus(), 0);
+                  }}
+                />
+              }
+            />
+            <SaveDescriptionControl
+              description={description}
+              saved={savedDescriptions}
+              preselectId={loadedFromId}
+              disabled={submitted}
+              onInvalid={() => {
+                setDescriptionChecked(true);
+                focusFirstProblem();
+              }}
+              onSaved={setMessage}
+            />
+            <RecruiterPreview description={cleaned} />
+            <div className="application-form-section application-submit">
+              <label className="application-consent">
+                <Checkbox
+                  id="application-consent"
+                  disabled={submitted}
+                  checked={consent}
+                  onCheckedChange={(v) => setConsent(v)}
+                  aria-invalid={consentInvalid || undefined}
+                  aria-describedby={consentInvalid ? "application-consent-error" : undefined}
+                  aria-label="Zatwierdzam treść i przesłanie aplikacji"
+                />
+                <span>
+                  Zatwierdzam treść aplikacji i przesłanie profilu oraz przykładowego CV pracodawcy.
+                </span>
+              </label>
+              {consentInvalid && (
+                <p id="application-consent-error" className="error-message" role="alert">
+                  Zatwierdź treść aplikacji i jej przesłanie pracodawcy.
+                </p>
+              )}
+              <div className="application-actions">
+                <Button
+                  ref={sendButton}
+                  type="submit"
+                  disabled={submitted}
+                  className="application-send"
+                >
+                  {submitted && <CheckCircle2 aria-hidden="true" />}
+                  {submitted ? "Wysłano!" : "Wyślij aplikację"}
+                </Button>
+                <Button
+                  type="button"
+                  disabled={submitted}
+                  variant="outline"
+                  onClick={() => {
+                    if (
+                      run({
+                        type: "draft",
+                        jobId: job.id,
+                        notes,
+                        generated,
+                        answer: composed || legacyAnswer,
+                        // An untouched form keeps a pre-four-questions draft recognisable as legacy.
+                        projectDescription: isProjectDescriptionEmpty(description)
+                          ? undefined
+                          : cleaned,
+                      })
+                    )
+                      setMessage("Szkic został zapisany.");
+                  }}
+                >
+                  Zapisz szkic
+                </Button>
+              </div>
+              <p
+                role="status"
+                className={submitted || !message ? "sr-only" : "application-save-status"}
               >
-                {submitted && <CheckCircle2 aria-hidden="true" />}
-                {submitted ? "Wysłano!" : "Wyślij aplikację"}
-              </Button>
-              <Button
-                type="button"
-                disabled={submitted}
-                variant="outline"
-                onClick={() => {
-                  if (
-                    run({
-                      type: "draft",
-                      jobId: job.id,
-                      notes,
-                      generated,
-                      answer: composed || legacyAnswer,
-                      // An untouched form keeps a pre-four-questions draft recognisable as legacy.
-                      projectDescription: isProjectDescriptionEmpty(description)
-                        ? undefined
-                        : cleaned,
-                    })
-                  )
-                    setMessage("Szkic został zapisany.");
-                }}
-              >
-                Zapisz szkic
-              </Button>
+                {submitted ? "Wysłano aplikację. Otwieramy listę Twoich aplikacji." : message}
+              </p>
+              <p className="application-help">
+                Prototyp: aplikacja zostaje w tym przeglądarkowym scenariuszu.
+              </p>
             </div>
-            <p
-              role="status"
-              className={submitted || !message ? "sr-only" : "application-save-status"}
-            >
-              {submitted ? "Wysłano aplikację. Otwieramy listę Twoich aplikacji." : message}
-            </p>
-            <p className="application-help">
-              Prototyp: aplikacja zostaje w tym przeglądarkowym scenariuszu.
-            </p>
-          </div>
-        </form>
+          </form>
+        </Window>
       </div>
       <ConfettiBurst origin={confettiOrigin} />
     </section>
@@ -486,45 +542,71 @@ export function ApplicationsPage({ employer = false }: { employer?: boolean }) {
         .includes(query.toLocaleLowerCase("pl")),
   );
   return (
-    <>
+    <Window
+      title={employer ? "Kandydaci" : "Aplikacje"}
+      panel={false}
+      footer={`${applications.length} ${applications.length === 1 ? "aplikacja" : "aplikacji"} na liście`}
+    >
       <PageTitle>{employer ? "Kandydaci" : "Moje aplikacje"}</PageTitle>
       {params.has("wyslano") && (
         <Notice>
-          <CheckCircle2 className="inline size-5" /> Aplikacja została wysłana.
+          <CheckCircle2 className="inline size-5" aria-hidden="true" /> Aplikacja została wysłana.
         </Notice>
       )}
-      <Field label={employer ? "Szukaj kandydata lub oferty" : "Szukaj oferty"}>
-        <Input value={query} onChange={(e) => setQuery(e.target.value)} />
-      </Field>
-      <div className="mt-6 space-y-4">
-        {applications.length ? (
-          applications.map((a) => (
-            <article className="prototype-panel" key={a.id}>
-              <div className="flex flex-wrap items-start justify-between gap-4">
-                <div>
-                  <Link
-                    className="text-xl font-semibold text-[var(--gui-link)]"
-                    to={`${employer ? "/app/kandydaci" : "/app/aplikacje"}/${a.id}`}
-                  >
-                    {employer ? a.candidateName : a.jobTitle}
-                  </Link>
-                  <p className="my-3 text-muted-foreground">
-                    {employer
-                      ? a.jobTitle
-                      : state.companies.find((x) => x.id === a.companyId)?.name}
-                  </p>
-                  <p>{stageLabels[a.stage]}</p>
-                </div>
-                <MatchScore score={a.score} />
-              </div>
-              {employer && <p className="mt-4 text-muted-foreground">{a.summary}</p>}
-            </article>
-          ))
-        ) : (
-          <Empty>Brak aplikacji spełniających kryteria.</Empty>
-        )}
+      <div className="k1-window-search">
+        <Field label={employer ? "Szukaj kandydata lub oferty" : "Szukaj oferty"}>
+          <Input value={query} onChange={(e) => setQuery(e.target.value)} />
+        </Field>
       </div>
-    </>
+      {applications.length ? (
+        <div className="k1-panel k1-panel-flush">
+          <ul className="k1-list">
+            {applications.map((a) => (
+              <li className="k1-li" key={a.id}>
+                <div className="k1-lead">
+                  <span className="k1-co" aria-hidden="true">
+                    {(employer ? a.candidateName : a.jobTitle)[0]}
+                  </span>
+                  <div>
+                    <span className="k1-kick">
+                      {employer
+                        ? a.jobTitle
+                        : state.companies.find((x) => x.id === a.companyId)?.name}
+                    </span>
+                    <h2 className="k1-li-title">
+                      <Link to={`${employer ? "/app/kandydaci" : "/app/aplikacje"}/${a.id}`}>
+                        {employer ? a.candidateName : a.jobTitle}
+                      </Link>
+                    </h2>
+                    {employer && <p className="k1-m">{a.summary}</p>}
+                  </div>
+                </div>
+                <div className="k1-li-rt">
+                  <span className="k1-badge">{stageLabels[a.stage]}</span>
+                  <MatchScore score={a.score} />
+                  {a.events[0] && <DateStamp date={a.events[0].at} prefix="wpłynęło" />}
+                </div>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : (
+        <div className="k1-panel k1-empty">
+          {query ? (
+            <p>Brak aplikacji spełniających kryteria. Zmień wyszukiwaną frazę.</p>
+          ) : employer ? (
+            <p>Nikt jeszcze nie zaaplikował na oferty Twojej firmy.</p>
+          ) : (
+            <>
+              <p>Nie masz jeszcze żadnej aplikacji. Znajdź ofertę i opisz jeden swój projekt.</p>
+              <Link className={buttonVariants()} to="/oferty">
+                Przeglądaj oferty
+              </Link>
+            </>
+          )}
+        </div>
+      )}
+    </Window>
   );
 }
 export function ApplicationDetail({ employer = false }: { employer?: boolean }) {

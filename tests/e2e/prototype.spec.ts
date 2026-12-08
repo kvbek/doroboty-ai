@@ -19,7 +19,7 @@ const project: ProjectDescription = {
   ownWork: "Napisanie kodu indeksowania i zestawu testów",
   role: "member",
   ownership: "Sposób indeksowania był moją decyzją, zakres ustalał lider",
-  effectType: "quality",
+  effectTypes: ["quality"],
   effect: "18% wyszukiwań bez wyniku → 7%",
 };
 const projectText = composeApplicationText(project);
@@ -38,8 +38,8 @@ async function fillProject(scope: Page | Locator) {
     .fill(project.ownWork);
   await scope.getByRole("radio", { name: "Jedna z kilku osób w zespole", exact: true }).check();
   await scope.getByLabel("Co było Twoją decyzją, a co decyzją innych?").fill(project.ownership);
-  await scope.getByRole("radio", { name: "jakość", exact: true }).check();
-  await scope.getByLabel("Opisz, co się zmieniło").fill(project.effect);
+  await scope.getByRole("checkbox", { name: "jakość", exact: true }).check();
+  await scope.getByLabel("Opisz, co się zmieniło").fill(project.effect!);
 }
 async function application(page: Page) {
   await choose(page, "Anna Kowalska");
@@ -164,7 +164,7 @@ test("published job → saved offer/draft → submitted application → employer
   ).toMatchObject({ notes: "", generated: "", answer: projectText, projectDescription: project });
   await page.reload();
   await expect(context).toHaveValue(project.context);
-  await expect(page.getByRole("radio", { name: "jakość", exact: true })).toBeChecked();
+  await expect(page.getByRole("checkbox", { name: "jakość", exact: true })).toBeChecked();
   await approval(page).check();
   await page.getByRole("button", { name: "Wyślij aplikację", exact: true }).click();
   await expect(page.getByText("Aplikacja została wysłana.", { exact: false })).toBeVisible();
@@ -332,7 +332,7 @@ test("mobile navigation, light-only appearance and keyboard person selection", a
   await page.reload();
   await expect(page.getByRole("combobox", { name: "Motyw" })).toHaveCount(0);
   await expect(page.locator("html")).not.toHaveClass(/dark/);
-  await expect(page.locator("body")).toHaveCSS("background-color", "rgb(244, 244, 240)");
+  await expect(page.locator("body")).toHaveCSS("background-color", "rgb(222, 210, 186)");
   await page.screenshot({ path: "artifacts/settings-mobile-light.png", fullPage: true });
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
@@ -390,7 +390,12 @@ test("application submission walks through missing answers and approval without 
     page.getByRole("textbox", { name: "Co było Twoją własną pracą?", exact: true }),
   ).toBeFocused();
   await fillProject(page);
-  await page.getByRole("radio", { name: "nie mierzyliśmy", exact: true }).check();
+  // Several effect types at once; the description stays required for measured effects.
+  const quality = page.getByRole("checkbox", { name: "jakość", exact: true });
+  const time = page.getByRole("checkbox", { name: "oszczędność czasu", exact: true });
+  await time.check();
+  await expect(quality).toBeChecked();
+  await expect(time).toBeChecked();
   const effect = page.getByLabel("Opisz, co się zmieniło");
   await effect.fill("ab");
   await send.click();
@@ -398,7 +403,14 @@ test("application submission walks through missing answers and approval without 
   await expect(page.locator("#project-effect-error")).toHaveText(
     "Odpowiedz na pytanie 4: opisz, co się zmieniło (co najmniej 3 znaki).",
   );
-  await effect.fill("Około 25 osób od 4 miesięcy");
+  // "nie mierzyliśmy" excludes the other types and removes the description.
+  await page.getByRole("checkbox", { name: "nie mierzyliśmy", exact: true }).check();
+  await expect(quality).not.toBeChecked();
+  await expect(time).not.toBeChecked();
+  await expect(effect).toHaveCount(0);
+  await expect(
+    page.getByText("Efekt nie był mierzony, więc nie musisz go opisywać.", { exact: true }),
+  ).toBeVisible();
   await expect(
     page.getByRole("region", { name: "Tak zobaczy to rekruter", exact: true }),
   ).toContainText("nie mierzyliśmy");
@@ -529,8 +541,8 @@ test("a Zapisany opis projektu is copied into another application without changi
   await expect(context).toHaveValue(project.context);
   await expect(context).toBeFocused();
   await expect(page.getByText("Wczytano zapisany opis projektu.", { exact: true })).toBeVisible();
-  await expect(page.getByRole("radio", { name: "jakość", exact: true })).toBeChecked();
-  await expect(page.getByLabel("Opisz, co się zmieniło")).toHaveValue(project.effect);
+  await expect(page.getByRole("checkbox", { name: "jakość", exact: true })).toBeChecked();
+  await expect(page.getByLabel("Opisz, co się zmieniło")).toHaveValue(project.effect!);
   await expect(approval(page)).not.toBeChecked();
   await page.getByLabel("Opisz, co się zmieniło").fill("Spadek do 5% wyszukiwań bez wyniku");
   await page.getByRole("button", { name: "Zapisz opis na koncie", exact: true }).click();
@@ -743,8 +755,8 @@ test("Szkic aplikacji resumes partial answers and choices after reload", async (
     .getByRole("textbox", { name: "Co było Twoją własną pracą?", exact: true })
     .fill(project.ownWork);
   await page.getByLabel("Co było Twoją decyzją, a co decyzją innych?").fill(project.ownership);
-  await page.getByRole("radio", { name: "nie mierzyliśmy", exact: true }).check();
-  await page.getByLabel("Opisz, co się zmieniło").fill("Zespół obsługi korzystał przez pół roku");
+  await page.getByRole("checkbox", { name: "nie mierzyliśmy", exact: true }).check();
+  await expect(page.getByLabel("Opisz, co się zmieniło")).toHaveCount(0);
   await expect(preview.getByText("Jeszcze bez odpowiedzi")).toHaveCount(0);
   await approval(page).check();
   await page.getByRole("button", { name: "Wyślij aplikację", exact: true }).click();
@@ -752,14 +764,15 @@ test("Szkic aplikacji resumes partial answers and choices after reload", async (
   const stored = await page.evaluate((key) => JSON.parse(localStorage.getItem(key)!), STORAGE_KEY);
   expect(stored.drafts).toEqual([]);
   expect(stored.applications.at(-1)).toMatchObject({
-    projectDescription: { companySize: "not_applicable", effectType: "not_measured" },
+    projectDescription: { companySize: "not_applicable", effectTypes: ["not_measured"] },
   });
   expect(stored.applications.at(-1).textEditedAt).toBeUndefined();
   await page.getByRole("link", { name: "AI Product Manager", exact: true }).click();
   const panel = page.getByRole("tabpanel", { name: "Projekt", exact: true });
   await expect(panel).toContainText("3–6 mies. · zespół: tylko ja");
   await expect(panel).not.toContainText("nie dotyczy");
-  await expect(panel).toContainText("Zespół obsługi korzystał przez pół roku.");
+  await expect(panel).toContainText("nie mierzyliśmy");
+  expect(stored.applications.at(-1).projectDescription.effect).toBeUndefined();
   await expect(panel).not.toContainText("Tekst aplikacji");
 });
 
@@ -884,14 +897,14 @@ test("legacy dark preference keeps scenario data and renders the light interface
     "Zachowaj mój profil",
   );
   await expect(page.locator("html")).not.toHaveClass(/dark/);
-  await expect(page.locator("body")).toHaveCSS("background-color", "rgb(244, 244, 240)");
+  await expect(page.locator("body")).toHaveCSS("background-color", "rgb(222, 210, 186)");
   await page.getByRole("button", { name: "Zapisz profil", exact: true }).click();
   expect(
     await page.evaluate((key) => JSON.parse(localStorage.getItem(key)!).theme, STORAGE_KEY),
   ).toBeUndefined();
 });
 
-test("Poster People offer keeps desktop conditions/actions and places them before mobile reading", async ({
+test("offer keeps desktop conditions/actions and places them before mobile reading", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1440, height: 1000 });
@@ -924,6 +937,8 @@ test("Poster People offer keeps desktop conditions/actions and places them befor
   expect((await facts.boundingBox())!.y).toBeLessThan((await description.boundingBox())!.y);
   await page.screenshot({ path: "artifacts/original-job-layout-mobile.png", fullPage: true });
   await page.setViewportSize({ width: 1440, height: 1000 });
+  // Secondary destinations live in the person menu (▾) next to the menubar keys.
+  await nav.getByRole("button", { name: "Anna Kowalska, otwórz menu", exact: true }).click();
   await nav.getByRole("link", { name: "Dla firm", exact: true }).click();
   await expect(
     page.getByRole("heading", { name: "Karolina Wiśniewska", exact: true }),
@@ -1002,34 +1017,21 @@ test("desktop reset synchronizes search, category and facets with the URL", asyn
   );
 });
 
-test("canonical marketplace typography and search geometry match Poster People breakpoints", async ({
+test("marketplace typography keeps fixed K1 roles and the search form fills its window", async ({
   page,
 }) => {
-  for (const [width, title, card] of [
-    [1280, "72px", "28px"],
-    [1100, "58px", "26px"],
-    [850, "52px", "28px"],
-    [390, "43px", "26px"],
-  ] as const) {
+  // K1 never shrinks type to fit: long Polish titles wrap at every width.
+  for (const width of [1280, 1100, 850, 390]) {
     await page.setViewportSize({ width, height: 900 });
     await page.goto("/#/oferty");
-    await expect(page.locator(".pp-intro-copy h1")).toHaveCSS("font-size", title);
-    await expect(page.locator(".pp-job-title").first()).toHaveCSS("font-size", card);
+    await expect(page.locator(".pp-intro-copy h1")).toHaveCSS("font-size", "28px");
+    await expect(page.locator(".pp-job-title").first()).toHaveCSS("font-size", "17px");
     await expect(page.getByRole("textbox", { name: "Szukaj ofert", exact: true })).toBeVisible();
-    if (width === 1280) {
-      expect((await page.locator(".pp-search-form").boundingBox())!.width).toBe(1200);
-      await expect(page.locator(".pp-salary-tag").first()).toHaveCSS("font-size", "15px");
-    }
-  }
-  for (const [width, title, salary] of [
-    [1280, "64px", "24px"],
-    [850, "46px", "20px"],
-    [390, "47px", "25px"],
-  ] as const) {
-    await page.setViewportSize({ width, height: 900 });
+    await expect(page.locator(".pp-salary-tag").first()).toHaveCSS("font-size", "14px");
+    expect((await page.locator(".pp-search-form").boundingBox())!.width).toBe(width - 30);
     await page.goto("/#/oferty/ai-product-manager");
-    await expect(page.locator(".pp-offer-hero h1")).toHaveCSS("font-size", title);
-    await expect(page.locator(".pp-offer-pay .pp-salary-tag")).toHaveCSS("font-size", salary);
+    await expect(page.locator(".pp-offer-hero h1")).toHaveCSS("font-size", "28px");
+    await expect(page.locator(".pp-offer-pay .pp-salary-tag")).toHaveCSS("font-size", "20px");
   }
 });
 
@@ -1049,7 +1051,11 @@ test("offer section links survive copied URLs and restore section focus through 
   await copied.goto(destination);
   await expect(copied.locator(".pp-offer-hero h1")).toHaveText("AI Product Manager");
   await expect(copied.locator("#employer")).toBeFocused();
-  expect((await copied.locator("#employer").boundingBox())!.y).toBeLessThan(50);
+  // The K1 menubar stays sticky, so the section lands just below it instead of at y = 0.
+  const menubar = (await copied.locator(".k1-menubar").boundingBox())!;
+  const section = (await copied.locator("#employer").boundingBox())!.y;
+  expect(section).toBeGreaterThanOrEqual(menubar.y + menubar.height - 1);
+  expect(section).toBeLessThan(menubar.y + menubar.height + 30);
   await copied.close();
   await page.getByRole("link", { name: "O roli", exact: true }).click();
   await expect(page.locator("#role")).toBeFocused();
@@ -1074,39 +1080,33 @@ for (const width of [1280, 390])
     await expect(page.getByRole("textbox", { name: "Szukaj ofert", exact: true })).toHaveValue("");
   });
 
-test("homepage surfaces and marketplace action type roles match the shared reference", async ({
-  page,
-}) => {
+test("homepage panels and marketplace keys use the K1 surface and key roles", async ({ page }) => {
   await page.goto("/#/");
   const cards = page.locator("main article.prototype-panel");
   await expect(cards).toHaveCount(3);
   for (const card of await cards.all()) {
-    await expect(card).toHaveCSS("border-radius", "24px");
-    await expect(card).toHaveCSS("box-shadow", /rgb\(24, 24, 24\).*1px inset/);
+    await expect(card).toHaveCSS("border-radius", "4px");
+    await expect(card).toHaveCSS("border-top-color", "rgb(0, 0, 0)");
+    await expect(card).toHaveCSS("background-color", "rgb(255, 253, 248)");
   }
-  for (const [width, searchSize, offerSize, payLine] of [
-    [1280, "14px", "14px", "34.8px"],
-    [1100, "14px", "13px", "31.9px"],
-    [850, "12px", "12px", "29px"],
-    [700, "12px", "14px", "36.25px"],
-    [600, "12px", "14px", "33.75px"],
-    [390, "12px", "14px", "33.75px"],
-  ] as const) {
+  for (const width of [1280, 850, 390]) {
     await page.setViewportSize({ width, height: 900 });
     await page.goto("/#/oferty");
+    // Keys: mono uppercase label, 1 px contour with a thicker 4 px bottom edge, no drop shadow.
     const search = page.getByRole("button", { name: "Szukaj", exact: true });
-    await expect(search).toHaveCSS("font-size", searchSize);
-    await expect(search).toHaveCSS("font-weight", "600");
-    await expect(search).toHaveCSS("letter-spacing", "normal");
-    await expect(search).toHaveCSS("line-height", `${parseInt(searchSize) * 1.5}px`);
+    await expect(search).toHaveCSS("font-size", "13px");
+    await expect(search).toHaveCSS("font-weight", "700");
+    await expect(search).toHaveCSS("text-transform", "uppercase");
+    await expect(search).toHaveCSS("line-height", "20px");
     await expect(search).toHaveCSS("border-top-width", "1px");
+    await expect(search).toHaveCSS("border-bottom-width", "4px");
     await expect(search).toHaveCSS("box-shadow", "none");
     await page.goto("/#/oferty/ai-product-manager");
     const action = page.locator(".pp-offer-actions a").first();
-    await expect(action).toHaveCSS("font-size", offerSize);
-    await expect(action).toHaveCSS("font-weight", "600");
-    await expect(action).toHaveCSS("line-height", `${parseInt(offerSize) * 1.5}px`);
-    await expect(page.locator(".pp-offer-pay .pp-salary-tag")).toHaveCSS("line-height", payLine);
+    await expect(action).toHaveCSS("font-size", "13px");
+    await expect(action).toHaveCSS("font-weight", "700");
+    await expect(action).toHaveCSS("line-height", "20px");
+    await expect(page.locator(".pp-offer-pay .pp-salary-tag")).toHaveCSS("line-height", "27px");
   }
 });
 

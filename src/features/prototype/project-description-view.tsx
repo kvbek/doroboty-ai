@@ -1,7 +1,8 @@
 import {
   contextSummary,
   effectSummary,
-  effectTypeLabels,
+  isEffectNotMeasured,
+  effectTypesLabel,
   roleLabels,
   type ProjectDescriptionDraft,
 } from "./project-description";
@@ -45,10 +46,12 @@ export function ProjectDescriptionView({ description }: { description: ProjectDe
       <div>
         <dt>Co się zmieniło</dt>
         <dd>
-          {description.effectType && (
-            <p className="project-view-meta">{effectTypeLabels[description.effectType]}</p>
-          )}
-          <Answer text={effectSummary(description)} />
+          {description.effectTypes?.length ? (
+            <p className="project-view-meta">{effectTypesLabel(description.effectTypes)}</p>
+          ) : null}
+          {!isEffectNotMeasured(description.effectTypes) || effectSummary(description) ? (
+            <Answer text={effectSummary(description)} />
+          ) : null}
         </dd>
       </div>
     </dl>

@@ -34,21 +34,30 @@ export function RecruitingApplication({ application }: { application: Applicatio
             <>
               <p className="record-caption">Notatka zapisze się w historii po zmianie etapu.</p>
               <div className="record-actions">
-                {availableStages.map((stage) => (
-                  <Button
-                    key={stage}
-                    variant={stage === "rejected" ? "outline" : "default"}
-                    onClick={() => {
-                      if (run({ type: "stage", applicationId: application.id, stage, note })) {
-                        setNote("");
-                        setAnnouncement(`Zapisano etap: ${stageLabels[stage]}.`);
-                        pendingFocus.current = true;
+                {/* Allowed next stages only; the destructive key sits left, one black key. */}
+                {[...availableStages]
+                  .sort((a, b) => Number(b === "rejected") - Number(a === "rejected"))
+                  .map((stage, index, ordered) => (
+                    <Button
+                      key={stage}
+                      variant={
+                        stage === "rejected"
+                          ? "destructive"
+                          : stage === ordered.find((item) => item !== "rejected")
+                            ? "default"
+                            : "outline"
                       }
-                    }}
-                  >
-                    {stageLabels[stage]}
-                  </Button>
-                ))}
+                      onClick={() => {
+                        if (run({ type: "stage", applicationId: application.id, stage, note })) {
+                          setNote("");
+                          setAnnouncement(`Zapisano etap: ${stageLabels[stage]}.`);
+                          pendingFocus.current = true;
+                        }
+                      }}
+                    >
+                      {stageLabels[stage]}
+                    </Button>
+                  ))}
               </div>
             </>
           ) : (

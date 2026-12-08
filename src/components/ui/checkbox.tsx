@@ -9,13 +9,13 @@ function Checkbox({ className, ...props }: CheckboxPrimitive.Root.Props) {
     <CheckboxPrimitive.Root
       data-slot="checkbox"
       className={cn(
-        "inline-flex size-[var(--gui-text-l)] shrink-0 items-center justify-center rounded-[var(--gui-radius-xs)] bg-[var(--gui-neutral-3)] text-[var(--gui-neutral-1)] outline-none transition-colors [transition-duration:var(--gui-motion-small)] hover:bg-[var(--gui-neutral-4)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--gui-focus)] data-checked:bg-[var(--gui-neutral-10)] disabled:pointer-events-none disabled:bg-[var(--gui-neutral-3)] disabled:text-[var(--gui-neutral-6)]",
+        "inline-flex size-5 shrink-0 items-center justify-center rounded-[2px] border border-[var(--k1-line)] bg-[var(--k1-panel)] text-[var(--k1-ink)] outline-none hover:bg-[var(--k1-hover)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-dashed focus-visible:outline-[var(--k1-ink)] data-checked:bg-[var(--k1-select)] disabled:pointer-events-none disabled:border-[var(--k1-muted)] disabled:bg-[var(--k1-window)] disabled:text-[var(--k1-muted)]",
         className,
       )}
       {...props}
     >
-      <CheckboxPrimitive.Indicator className="flex size-[var(--gui-text-m)] items-center justify-center">
-        <Check aria-hidden="true" className="size-4" />
+      <CheckboxPrimitive.Indicator className="flex size-4 items-center justify-center">
+        <Check aria-hidden="true" className="size-3.5" strokeWidth={3} />
       </CheckboxPrimitive.Indicator>
     </CheckboxPrimitive.Root>
   );

@@ -1,6 +1,6 @@
 # Architecture
 
-One React/TypeScript application is built by Vite into static files. HashRouter renders routes under /#/; route parameters created in the browser require no hosting rewrites. The running app currently uses local CSS tokens, Timeless font and Base UI primitives. New and changed UI must follow the accepted Poster People [design system](design-system/README.md), adapted into the existing stack; installing its reference did not convert runtime styles. There is no server data/API layer.
+One React/TypeScript application is built by Vite into static files. HashRouter renders routes under /#/; route parameters created in the browser require no hosting rewrites. The running app uses the K1 retro desk host layer (`--k1-*` tokens in tokens.css, src/app/k1.css, system sans/mono stand-ins) and Base UI primitives. New and changed UI must follow the K1 [design system](design-system/README.md), adapted into the existing stack. There is no server data/API layer.
 
 ## Data flow
 

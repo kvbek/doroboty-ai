@@ -1,0 +1,312 @@
+/*
+  K1 · "Okno na beżowym biurku" — DoRoboty.ai retro desk direction (proposal).
+  Source: docs/tasks/visual-direction-research/k1-beige-study/direction-study.html (v3).
+
+  Opt-in stylesheet: no global reset, no element selectors outside .dr-* classes.
+  Every value here was proposed in the study; none is an approved product token.
+  Interactive states work on real elements (a, button, input, textarea) through
+  :hover, :focus-visible, :active, aria-current, aria-pressed, aria-selected and :checked.
+  The .is-hover / .is-focus / .is-pressed classes exist only for static specimens.
+*/
+
+:root {
+  /* surfaces */
+  --k1-desk: #DED2BA;        /* beige computer case; page background */
+  --k1-desk-dot: #CBBD9F;    /* 4px dot texture on the desk (optional) */
+  --k1-window: #F7F1E4;      /* cream window, menubar, dock */
+  --k1-panel: #FFFDF8;       /* content panel, fields, regular key face */
+  --k1-tab-off: #E9E2D3;     /* inactive filter tab */
+  --k1-hover: #EFE6D2;       /* hover on light controls */
+  --k1-select: #F6E7A8;      /* mustard: current place, selected choice, selected row */
+  --k1-rule: #D8CFBD;        /* row dividers inside panels */
+  /* ink */
+  --k1-ink: #1A1814;         /* text, control contours */
+  --k1-line: #000;           /* window contour, always pure black */
+  --k1-muted: #5F5848;       /* secondary text (4.72:1 on desk, 6.27 on window, 6.94 on panel) */
+  --k1-ai: #7A7262;          /* AI-proposed text: ONLY on --k1-panel (4.68:1); fails on window (4.23) */
+  --k1-key: #2A2620;         /* primary key face */
+  --k1-key-ink: #FFFDF8;     /* text on primary key (14.79:1) */
+  --k1-stamp: #A8321F;       /* date-stamp red ink (6.58 panel, 5.94 window, 5.39 select) */
+  --k1-error: #9E3523;
+  --k1-success: #2E6537;
+  /* match score bands (fills; text stays --k1-ink, plus icon and number) */
+  --k1-ms-high: #D3E6C8;     /* 80–100 */
+  --k1-ms-mid: #F3DE8A;      /* 60–79 */
+  --k1-ms-low: #F2C49B;      /* 40–59 */
+  --k1-ms-poor: #EDB3A6;     /* < 40 */
+  /* type: system stand-ins until local font files are chosen */
+  --k1-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --k1-mono: ui-monospace, "Courier New", Menlo, monospace;
+  /* geometry */
+  --k1-gutter: 14px;
+  --k1-shadow: 0 50px 80px -50px rgba(0, 0, 0, .3), 0 2px 0 rgba(0, 0, 0, .08);
+}
+
+/* ---------- desk (page) ---------- */
+.dr-desk {
+  container-type: inline-size;
+  background-color: var(--k1-desk);
+  background-image: radial-gradient(var(--k1-desk-dot) .8px, transparent .9px);
+  background-size: 4px 4px;
+  color: var(--k1-ink);
+  font: 14px/1.45 var(--k1-sans);
+  padding: 0 var(--k1-gutter) 18px;
+}
+.dr-desk *, .dr-desk *::before, .dr-desk *::after { box-sizing: border-box; }
+.dr-desk.flat { background-image: none; }
+
+/* ---------- menubar: every item looks like a key ---------- */
+.dr-menubar {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 5px 10px;
+  margin: 0 calc(-1 * var(--k1-gutter));
+  padding: 5px 8px;
+  background: var(--k1-window);
+  border: 1px solid var(--k1-line); border-top: 0;
+  border-radius: 0 0 4px 4px;
+  font: 12px var(--k1-mono);
+}
+.dr-mb-l { flex: none; display: flex; align-items: center; gap: 6px; font-weight: 700; color: var(--k1-ink); text-decoration: none; }
+.dr-logo {
+  display: inline-grid; place-items: center; width: 20px; height: 16px;
+  background: var(--k1-ink); color: var(--k1-window);
+  font: 700 10px var(--k1-mono); border-radius: 2px;
+}
+.dr-mb-m { display: flex; flex-wrap: wrap; align-items: center; gap: 5px 6px; flex: 1 1 auto; min-width: 0; margin: 0; padding: 0; list-style: none; }
+.dr-mi {
+  display: inline-flex; align-items: center; gap: 5px; flex: none;
+  padding: 3px 9px 2px;
+  background: var(--k1-panel); color: var(--k1-ink);
+  border: 1px solid var(--k1-ink); border-bottom-width: 2px; border-radius: 5px;
+  font: 600 12px/16px var(--k1-mono); white-space: nowrap; text-decoration: none; cursor: pointer;
+}
+.dr-mi i { font-style: normal; font-size: 13px; line-height: 1; }
+.dr-mi:hover, .dr-mi.is-hover { background: var(--k1-hover); }
+.dr-mi.on, .dr-mi[aria-current="page"] { background: var(--k1-select); border-color: var(--k1-line); box-shadow: 0 0 0 1px var(--k1-line); }
+.dr-mi:active, .dr-mi.is-pressed { border-bottom-width: 1px; transform: translateY(1px); }
+.dr-person {
+  appearance: none; margin-left: auto; flex: none;
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 2px 8px 1px 3px;
+  background: var(--k1-panel); color: var(--k1-ink);
+  border: 1px solid var(--k1-ink); border-bottom-width: 2px; border-radius: 999px;
+  font: 600 12px/18px var(--k1-sans); white-space: nowrap; cursor: pointer; text-decoration: none;
+}
+.dr-person b { font-size: 10px; }
+.dr-person:hover, .dr-person.is-hover { background: var(--k1-hover); }
+.dr-person.ghost { background: var(--k1-select); } /* nobody chosen yet: "Wybierz osobę" */
+.dr-av {
+  display: inline-grid; place-items: center; flex: none;
+  width: 18px; height: 18px; border-radius: 50%;
+  background: var(--k1-ink); color: var(--k1-window); font: 700 10px var(--k1-mono);
+}
+
+/* ---------- window with a folder tab ---------- */
+.dr-win {
+  position: relative; margin-top: 40px; /* 25px tab + 15px air */
+  background: var(--k1-window);
+  border: 1px solid var(--k1-line); border-radius: 6px; border-top-left-radius: 0;
+  box-shadow: var(--k1-shadow);
+}
+.dr-tab {
+  position: absolute; top: -25px; left: -1px; height: 25px; max-width: calc(100% - 60px);
+  display: flex; align-items: center; gap: 6px; margin: 0;
+  padding: 0 14px 0 10px;
+  background: var(--k1-window);
+  border: 1px solid var(--k1-line); border-bottom: 0; border-radius: 8px 8px 0 0;
+  font: 600 13px/1 var(--k1-mono); color: var(--k1-ink);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.dr-tab::after { content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 2px; background: var(--k1-window); }
+.dr-tabno { font-weight: 400; color: var(--k1-muted); }
+.dr-hd { display: flex; justify-content: flex-end; align-items: center; gap: 10px; padding: 4px 8px 0; min-height: 22px; }
+.dr-close {
+  appearance: none; background: none; border: 0; padding: 0 2px; cursor: pointer;
+  font: 11px var(--k1-mono); letter-spacing: .04em; color: var(--k1-muted); text-decoration: none;
+}
+.dr-close:hover { color: var(--k1-ink); text-decoration: underline; }
+.dr-panel { background: var(--k1-panel); margin: 6px; border: 1px solid var(--k1-line); border-radius: 4px; padding: 12px 14px; }
+.dr-panel.nopad { padding: 0; }
+.dr-foot { padding: 2px 9px 6px; font: 12px var(--k1-mono); color: var(--k1-muted); }
+
+/* ---------- type roles ---------- */
+.dr-hero { font: 700 28px/1.12 var(--k1-sans); letter-spacing: -.01em; margin: 0 0 8px; }
+.dr-hero2 { font: 700 21px/1.2 var(--k1-sans); margin: 0 0 4px; }
+.dr-h { font: 700 17px/1.25 var(--k1-sans); margin: 0 0 2px; }
+.dr-h.s { font-size: 15px; }
+.dr-kick { font: 600 11px var(--k1-mono); text-transform: uppercase; letter-spacing: .08em; color: var(--k1-muted); margin: 0 0 6px; }
+.dr-m { margin: 0; font-size: 13px; color: var(--k1-muted); }
+.dr-p { margin: 10px 0 12px; }
+.dr-lab { display: block; margin: 12px 0 4px; font-weight: 600; font-size: 13px; }
+.dr-help { margin: 6px 0 0; font-size: 12px; color: var(--k1-muted); }
+.dr-flab { margin: 10px 0 4px; font: 700 11px var(--k1-mono); text-transform: uppercase; letter-spacing: .06em; }
+.dr-cat { display: inline-block; font: 11px var(--k1-mono); text-transform: uppercase; letter-spacing: .06em; color: var(--k1-muted); }
+.dr-qn { margin: 14px 0 2px; font: 700 11px var(--k1-mono); text-transform: uppercase; letter-spacing: .06em; color: var(--k1-muted); }
+.dr-qt { margin: 0 0 4px; font: 700 15px/1.3 var(--k1-sans); }
+.dr-sal { font: 700 14px var(--k1-mono); white-space: nowrap; }
+.dr-sal.big { font-size: 20px; }
+.dr-err { margin: 6px 0 0; font-size: 12px; font-weight: 600; color: var(--k1-error); }
+.dr-ok { color: var(--k1-success); }
+
+/* ---------- keys (buttons) ---------- */
+.dr-btn {
+  appearance: none; display: inline-block; cursor: pointer; text-decoration: none; text-align: center;
+  min-height: 36px; padding: 7px 16px 5px;
+  background: var(--k1-panel); color: var(--k1-ink);
+  border: 1px solid var(--k1-ink); border-bottom-width: 4px; border-radius: 8px;
+  font: 700 13px/20px var(--k1-mono); letter-spacing: .06em; text-transform: uppercase;
+}
+.dr-btn:hover, .dr-btn.is-hover { background: var(--k1-hover); }
+.dr-btn.dr-primary { background: var(--k1-key); color: var(--k1-key-ink); border-color: var(--k1-line); }
+.dr-btn.dr-primary:hover { background: #000; }
+.dr-btn.dr-danger { color: var(--k1-error); }
+.dr-btn:active, .dr-btn.is-pressed { border-bottom-width: 1px; transform: translateY(3px); }
+.dr-btn.sm { min-height: 28px; padding: 4px 10px 2px; font-size: 11px; border-bottom-width: 3px; }
+.dr-btn.block { display: block; width: 100%; }
+.dr-btn:disabled, .dr-btn[aria-disabled="true"] {
+  cursor: not-allowed; background: var(--k1-window); color: var(--k1-muted);
+  border-color: var(--k1-muted); border-bottom-width: 1px; transform: none;
+}
+.dr-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 10px; }
+.dr-row.end { justify-content: flex-end; }
+
+/* ---------- filter / view tabs (black = current filter or view) ---------- */
+.dr-tabs { display: flex; flex-wrap: wrap; gap: 6px; padding: 8px 8px 0; margin: 0; list-style: none; }
+.dr-tabs > * {
+  appearance: none; cursor: pointer; text-decoration: none;
+  padding: 3px 8px; background: var(--k1-tab-off); color: var(--k1-ink);
+  border: 1px solid var(--k1-line); border-radius: 2px; font: 12px var(--k1-mono);
+}
+.dr-tabs > *:hover { background: var(--k1-hover); }
+.dr-tabs > .on, .dr-tabs > [aria-pressed="true"], .dr-tabs > [aria-selected="true"], .dr-tabs > [aria-current] {
+  background: var(--k1-ink); color: var(--k1-window);
+}
+.dr-cnt { display: inline-block; margin-left: 4px; padding: 0 4px; border: 1px solid currentColor; border-radius: 3px; font-size: 11px; }
+
+/* ---------- list rows ---------- */
+.dr-list { margin: 0; padding: 0; list-style: none; }
+.dr-li { display: flex; justify-content: space-between; gap: 12px; padding: 9px 12px; border-bottom: 1px solid var(--k1-rule); }
+.dr-li:last-child { border-bottom: 0; }
+.dr-li.sel, .dr-li[aria-current="true"] { background: var(--k1-select); }
+.dr-li a.dr-h, .dr-li .dr-h a { color: inherit; text-decoration: none; }
+.dr-li a:hover { text-decoration: underline; }
+.dr-lead { display: flex; align-items: flex-start; gap: 10px; min-width: 0; }
+.dr-co {
+  display: inline-grid; place-items: center; flex: none; width: 26px; height: 26px;
+  background: var(--k1-window); border: 1px solid var(--k1-line); border-radius: 4px; font: 700 11px var(--k1-mono);
+}
+.dr-li .rt { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; flex: none; text-align: right; }
+
+/* ---------- date stamp: red ink, ALWAYS horizontal ---------- */
+.dr-stamp {
+  display: inline-block; flex: none; align-self: flex-start;
+  padding: 1px 6px; color: var(--k1-stamp); background: transparent;
+  border: 1.5px solid currentColor; border-radius: 5px;
+  font: 700 11px/1.3 var(--k1-mono); letter-spacing: .06em; text-transform: uppercase; white-space: nowrap;
+}
+
+/* ---------- status and score ---------- */
+.dr-badge { display: inline-block; padding: 0 8px; background: var(--k1-panel); border: 1px solid var(--k1-ink); border-radius: 999px; font: 12px/18px var(--k1-sans); color: var(--k1-ink); }
+.dr-ms { display: inline-flex; align-items: center; gap: 5px; flex: none; padding: 1px 7px; border: 1px solid var(--k1-line); border-radius: 4px; font: 700 12px/18px var(--k1-mono); color: var(--k1-ink); white-space: nowrap; }
+.ms-high { background: var(--k1-ms-high); } .ms-mid { background: var(--k1-ms-mid); }
+.ms-low { background: var(--k1-ms-low); } .ms-poor { background: var(--k1-ms-poor); }
+
+/* ---------- typing surfaces (human text = typewriter) ---------- */
+.dr-field {
+  display: block; width: 100%; margin: 0;
+  padding: 10px 12px; background: var(--k1-panel); color: var(--k1-ink);
+  border: 1px solid var(--k1-line); border-radius: 2px;
+  font: 15px/1.75 var(--k1-mono);
+}
+textarea.dr-field { min-height: 96px; resize: vertical; }
+.dr-field::placeholder { color: var(--k1-muted); }
+.dr-field.ro, .dr-field[readonly] { background: var(--k1-window); border-style: dashed; }
+.dr-field[aria-invalid="true"] { border-color: var(--k1-error); box-shadow: 0 0 0 1px var(--k1-error); }
+.dr-caret { font-weight: 700; }
+.dr-inp {
+  flex: 1 1 160px; min-width: 0; padding: 7px 10px;
+  background: var(--k1-panel); color: var(--k1-ink);
+  border: 1px solid var(--k1-line); border-radius: 2px; font: 13px var(--k1-mono);
+}
+.dr-inp::placeholder { color: var(--k1-muted); }
+.dr-inp.sm { flex: 0 1 140px; }
+.dr-search { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px; }
+
+/* AI text: dimmed + labelled until a human accepts or rewrites it (panel only!) */
+.dr-ai { color: var(--k1-ai); }
+.dr-aitag { display: inline-block; margin-left: 6px; padding: 0 4px; border: 1px solid var(--k1-ai); border-radius: 2px; font: 600 11px/1.4 var(--k1-sans); color: var(--k1-muted); vertical-align: 1px; }
+.dr-suggest { margin-top: 8px; padding: 10px 12px; background: var(--k1-panel); border: 1px dashed var(--k1-ai); border-radius: 2px; font: 15px/1.75 var(--k1-mono); }
+
+/* ---------- choices ---------- */
+.dr-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 8px; padding: 0; border: 0; }
+.dr-chip {
+  appearance: none; cursor: pointer;
+  padding: 4px 9px 3px; background: var(--k1-panel); color: var(--k1-ink);
+  border: 1px solid var(--k1-ink); border-bottom-width: 2px; border-radius: 5px; font: 12px var(--k1-mono);
+}
+.dr-chip:hover { background: var(--k1-hover); }
+.dr-chip.on, .dr-chip[aria-pressed="true"], .dr-chip[aria-checked="true"], input:checked + .dr-chip { background: var(--k1-select); box-shadow: 0 0 0 1px var(--k1-line); }
+.dr-check { display: flex; align-items: flex-start; gap: 8px; margin: 5px 0; font-size: 13px; cursor: pointer; }
+.dr-check input {
+  appearance: none; flex: none; margin: 2px 0 0; width: 14px; height: 14px;
+  background: var(--k1-panel); border: 1px solid var(--k1-line); border-radius: 2px; cursor: pointer;
+  display: inline-grid; place-items: center;
+}
+.dr-check input:checked { background: var(--k1-select); }
+.dr-check input:checked::after { content: "✓"; font: 700 11px/1 var(--k1-mono); color: var(--k1-ink); }
+
+/* ---------- smaller patterns ---------- */
+.dr-file { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 8px 10px; border: 1px dashed var(--k1-muted); border-radius: 4px; font: 13px var(--k1-mono); }
+.dr-file .dr-row { margin: 0 0 0 auto; }
+.dr-preview { margin-top: 10px; padding: 8px 10px; background: var(--k1-window); border: 1px solid var(--k1-line); border-radius: 4px; font-size: 13px; }
+.dr-dl { display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; margin: 8px 0; font-size: 13px; }
+.dr-dl dt { color: var(--k1-muted); } .dr-dl dd { margin: 0; text-align: right; }
+.dr-tl { list-style: none; margin: 6px 0 0; padding: 0 0 0 14px; border-left: 1px solid var(--k1-ink); }
+.dr-tl li { position: relative; margin: 0 0 10px; font-size: 13px; }
+.dr-tl li::before { content: ""; position: absolute; left: -19px; top: 5px; width: 9px; height: 9px; border-radius: 50%; background: var(--k1-ink); }
+.dr-tl li.next::before { width: 9px; height: 9px; background: var(--k1-panel); border: 1px solid var(--k1-ink); }
+.dr-empty { display: grid; justify-items: center; gap: 8px; padding: 22px 12px; text-align: center; }
+.dr-ill { display: grid; place-items: center; min-height: 84px; padding: 6px; margin-bottom: 10px; border: 1.5px dashed var(--k1-muted); border-radius: 3px; text-align: center; font: 12px var(--k1-mono); color: var(--k1-muted); }
+.dr-empty .dr-ill { width: 100%; max-width: 260px; min-height: 70px; margin: 0; }
+.dr-crumb { margin: 10px 0 0; font-size: 13px; color: var(--k1-muted); }
+.dr-crumb a { color: var(--k1-ink); }
+
+/* ---------- phone dock (4–5 items, never scrolls) ---------- */
+.dr-dock { display: flex; justify-content: space-around; gap: 2px; margin-top: 14px; padding: 6px 4px; background: var(--k1-window); border: 1px solid var(--k1-line); border-radius: 6px; }
+.dr-dock > a, .dr-dock > button {
+  appearance: none; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+  min-width: 44px; min-height: 44px; padding: 4px 6px;
+  background: none; color: var(--k1-ink); border: 1px solid transparent; border-radius: 3px;
+  font: 12px var(--k1-sans); text-decoration: none; cursor: pointer;
+}
+.dr-dock i { font-style: normal; font-size: 18px; line-height: 1; }
+.dr-dock > .on, .dr-dock > [aria-current="page"] { background: var(--k1-select); border-color: var(--k1-line); box-shadow: 0 0 0 1px var(--k1-line); }
+
+/* ---------- focus: one dashed outline everywhere ---------- */
+.dr-mi:focus-visible, .dr-person:focus-visible, .dr-btn:focus-visible, .dr-close:focus-visible,
+.dr-tabs > *:focus-visible, .dr-chip:focus-visible, .dr-check input:focus-visible,
+.dr-dock > *:focus-visible, .dr-desk a:focus-visible,
+.dr-mi.is-focus, .dr-btn.is-focus { outline: 2px dashed var(--k1-ink); outline-offset: 2px; }
+.dr-field:focus-visible, .dr-inp:focus-visible { outline: 2px dashed var(--k1-ink); outline-offset: 2px; }
+
+/* ---------- layouts (respond to the desk width, not the viewport) ---------- */
+.dr-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 14px; align-items: start; }
+.dr-grid.l { grid-template-columns: minmax(170px, .55fr) minmax(0, 1.45fr); }  /* side window + main */
+.dr-grid.r { grid-template-columns: minmax(0, 1.45fr) minmax(170px, .55fr); }  /* main + side window */
+.dr-grid.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+@container (max-width: 560px) {
+  .dr-grid, .dr-grid.l, .dr-grid.r, .dr-grid.three { grid-template-columns: 1fr; }
+}
+@container (max-width: 420px) {
+  .dr-li { flex-wrap: wrap; }
+  .dr-li .rt { flex-direction: row; align-items: center; justify-content: space-between; width: 100%; }
+  .dr-li:has(.dr-co) .rt { padding-left: 36px; }
+}
+
+/* touch: 16px in real inputs prevents iOS zoom-on-focus */
+@media (pointer: coarse) {
+  .dr-inp, .dr-field { font-size: 16px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dr-btn, .dr-mi { transition: none; }
+}

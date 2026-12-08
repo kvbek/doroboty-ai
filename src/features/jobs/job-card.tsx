@@ -1,64 +1,64 @@
 import { Link } from "react-router";
-import { ArrowUpRight, Bookmark, MapPin, Monitor } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { Bookmark } from "lucide-react";
+import { Button, buttonVariants } from "@/components/ui/button";
+import { DateStamp } from "@/components/window";
 import { usePrototype } from "@/features/prototype/store";
 import type { JobWithCompany } from "./types";
 import { categoryLabels, functionLabels, remoteLabels, seniorityLabels } from "./presentation";
 import { CompanyLogo } from "./company-logo";
 import { SalaryFact } from "./salary-fact";
+
+/** K1 list row: initial · kicker · title link · metadata, with stamp + salary on the right. */
 export function JobCard({ job, saved }: { job: JobWithCompany; saved?: boolean }) {
   const { run } = usePrototype();
   return (
     <article className="pp-job-card">
       <CompanyLogo company={job.company} />
       <div className="pp-job-main">
-        <div className="pp-job-topline">
+        <p className="pp-job-topline">
           <Link className="pp-job-company" to={`/firmy/${job.company.slug}`}>
             {job.company.name}
           </Link>
-          <span className="pp-separator">/</span>
+          <span className="pp-separator" aria-hidden="true">
+            /
+          </span>
           <span className="pp-job-category">{categoryLabels[job.category]}</span>
-        </div>
+        </p>
         <h3 className="pp-job-title">
           <Link to={`/oferty/${job.slug}`}>{job.title}</Link>
         </h3>
-        <div className="pp-job-facts">
-          <span>
-            <MapPin className="pp-icon" />
-            {job.locations.join(" / ")}
-          </span>
-          <span>
-            <Monitor className="pp-icon" />
-            {remoteLabels[job.remoteStatus]}
-          </span>
-          <span>{seniorityLabels[job.seniority]}</span>
-        </div>
-        <div className="pp-job-tags">
-          <span>{functionLabels[job.function]}</span>
-        </div>
+        <p className="pp-job-facts">
+          {[
+            job.locations.join(" / "),
+            remoteLabels[job.remoteStatus],
+            seniorityLabels[job.seniority],
+            functionLabels[job.function],
+          ].join(" · ")}
+        </p>
       </div>
       <div className="pp-job-side">
-        <div className="pp-job-side-top">
-          <span className="pp-job-age">
-            {new Intl.DateTimeFormat("pl-PL").format(new Date(job.publishedAt))}
-          </span>
+        <DateStamp date={job.publishedAt} />
+        <SalaryFact job={job} />
+        <div className="pp-job-actions">
           {saved !== undefined && (
             <Button
               className="pp-save-button"
-              variant="ghost"
+              variant="outline"
               size="icon-sm"
               aria-label={`Zapisz ofertę: ${job.title}`}
               aria-pressed={saved}
               onClick={() => run({ type: "toggle_saved", jobId: job.id })}
             >
-              <Bookmark className="pp-icon" />
+              <Bookmark className={saved ? "fill-current" : undefined} />
             </Button>
           )}
+          <Link
+            className={buttonVariants({ variant: "outline", size: "sm" })}
+            to={`/oferty/${job.slug}`}
+          >
+            Zobacz rolę
+          </Link>
         </div>
-        <SalaryFact job={job} />
-        <Link className="pp-detail-button" to={`/oferty/${job.slug}`}>
-          Zobacz rolę <ArrowUpRight className="pp-icon" />
-        </Link>
       </div>
     </article>
   );

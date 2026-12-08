@@ -1,5 +1,5 @@
 import type { MutableRefObject, ReactNode } from "react";
-import { ChoiceGroup } from "@/components/choice-group";
+import { ChoiceGroup, MultiChoiceGroup } from "@/components/choice-group";
 import { Textarea } from "@/components/ui/textarea";
 import { Field } from "./field";
 import {
@@ -10,6 +10,7 @@ import {
   effectTypeLabels,
   effectTypes,
   findVagueWord,
+  isEffectNotMeasured,
   MIN_CONTEXT_LENGTH,
   MIN_OWN_WORK_LENGTH,
   MIN_OWNERSHIP_LENGTH,
@@ -32,7 +33,7 @@ export const projectFields = [
   "ownWork",
   "role",
   "ownership",
-  "effectType",
+  "effectTypes",
   "effect",
 ] as const;
 export type ProjectField = (typeof projectFields)[number];
@@ -49,7 +50,7 @@ const messages: Record<ProjectField, string> = {
   ownWork: `Odpowiedz na pytanie 2: co było Twoją własną pracą (co najmniej ${MIN_OWN_WORK_LENGTH} znaków).`,
   role: "Pytanie 3: wybierz swoją rolę.",
   ownership: `Odpowiedz na pytanie 3: co było Twoją decyzją, a co decyzją innych (co najmniej ${MIN_OWNERSHIP_LENGTH} znaków).`,
-  effectType: "Pytanie 4: wybierz rodzaj efektu.",
+  effectTypes: "Pytanie 4: wybierz co najmniej jeden rodzaj efektu.",
   effect: `Odpowiedz na pytanie 4: opisz, co się zmieniło (co najmniej ${MIN_EFFECT_LENGTH} znaki).`,
 };
 const isProjectField = (key: unknown): key is ProjectField =>
@@ -71,15 +72,25 @@ export function validateProjectDescription(value: ProjectDescriptionDraft): Proj
   return errors;
 }
 
-/** A copy of the answers without empty optional keys. */
+/**
+ * A copy of the answers without empty optional keys. With "nie mierzyliśmy" there is nothing to
+ * describe, so the hidden effect text is left out.
+ */
 export function cleanProjectDescription(value: ProjectDescriptionDraft): ProjectDescriptionDraft {
   return Object.fromEntries(
-    Object.entries(value).filter(([, item]) => item !== undefined),
+    Object.entries(value).filter(
+      ([key, item]) =>
+        item !== undefined &&
+        !(Array.isArray(item) && item.length === 0) &&
+        !(key === "effect" && isEffectNotMeasured(value.effectTypes)),
+    ),
   ) as ProjectDescriptionDraft;
 }
 
 export function isProjectDescriptionEmpty(value: ProjectDescriptionDraft) {
-  return !Object.values(value).some((item) => typeof item === "string" && item.trim() !== "");
+  return !Object.values(value).some((item) =>
+    Array.isArray(item) ? item.length > 0 : typeof item === "string" && item.trim() !== "",
+  );
 }
 
 const options = <T extends string>(values: readonly T[], labels: Record<T, string>) =>
@@ -262,40 +273,48 @@ export function ProjectDescriptionFields({
       <section className="application-form-section project-question" aria-labelledby="q4-title">
         <p className="project-step">Pytanie 4 z 4</p>
         <h3 id="q4-title">Co się zmieniło dzięki temu projektowi?</h3>
-        <ChoiceGroup
+        <MultiChoiceGroup
           legend="Rodzaj efektu"
           name="project-effect-type"
+          hint="Możesz wybrać kilka. „nie mierzyliśmy” wyklucza pozostałe."
           options={options(effectTypes, effectTypeLabels)}
-          value={value.effectType}
-          onChange={(item) => set("effectType", item)}
+          value={value.effectTypes}
+          onChange={(items) => set("effectTypes", items)}
+          exclusive="not_measured"
           disabled={disabled}
-          error={errors.effectType}
+          error={errors.effectTypes}
           errorId="project-effect-type-error"
-          inputRef={register("effectType")}
+          inputRef={register("effectTypes")}
         />
-        <div className="project-field">
-          <Field label="Opisz, co się zmieniło">
-            <Textarea
-              id="project-effect"
-              ref={register("effect")}
-              aria-describedby={described(
-                "project-effect-hint",
-                errors.effect && "project-effect-error",
-              )}
-              aria-invalid={errors.effect ? true : undefined}
-              maxLength={PROJECT_TEXT_MAX}
-              rows={3}
-              disabled={disabled}
-              value={value.effect ?? ""}
-              onChange={(event) => set("effect", event.target.value)}
-            />
-          </Field>
-          <p className="application-help" id="project-effect-hint">
-            Np. liczba przed i po, procent, rząd wielkości albo kto tego używał i jak długo. Jeśli
-            dane są poufne, wystarczy przybliżenie. Wpisz tylko to, co wiesz.
+        {isEffectNotMeasured(value.effectTypes) ? (
+          <p className="application-help" role="status">
+            Efekt nie był mierzony, więc nie musisz go opisywać.
           </p>
-          <ErrorText id="project-effect-error" error={errors.effect} />
-        </div>
+        ) : (
+          <div className="project-field">
+            <Field label="Opisz, co się zmieniło">
+              <Textarea
+                id="project-effect"
+                ref={register("effect")}
+                aria-describedby={described(
+                  "project-effect-hint",
+                  errors.effect && "project-effect-error",
+                )}
+                aria-invalid={errors.effect ? true : undefined}
+                maxLength={PROJECT_TEXT_MAX}
+                rows={3}
+                disabled={disabled}
+                value={value.effect ?? ""}
+                onChange={(event) => set("effect", event.target.value)}
+              />
+            </Field>
+            <p className="application-help" id="project-effect-hint">
+              Np. liczba przed i po, procent, rząd wielkości albo kto tego używał i jak długo. Jeśli
+              dane są poufne, wystarczy przybliżenie. Wpisz tylko to, co wiesz.
+            </p>
+            <ErrorText id="project-effect-error" error={errors.effect} />
+          </div>
+        )}
       </section>
     </>
   );
