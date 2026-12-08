@@ -92,6 +92,24 @@ summary:focus-visible,
   border-bottom: 1px solid var(--k1-line);
   font: 12px var(--k1-mono);
 }
+/* Prototype strip: information on every route, not an action or a selection. */
+.k1-proto-strip {
+  width: 100%;
+  max-width: 1280px;
+  margin: 10px auto 0;
+  padding: 6px 12px;
+  background: var(--k1-window);
+  border: 1px dashed var(--k1-ink);
+  border-radius: 4px;
+  font: 12px/1.6 var(--k1-mono);
+  color: var(--k1-ink);
+  overflow-wrap: anywhere;
+}
+.k1-proto-strip a {
+  color: var(--k1-ink);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
 .k1-mb-brand {
   flex: none;
   display: inline-flex;

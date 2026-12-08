@@ -1,5 +1,6 @@
 import { HashRouter, Routes, Route, Navigate, useParams } from "react-router";
 import { PrototypeProvider } from "./store";
+import { AppErrorBoundary } from "./error-boundary";
 import { Shell, NotFound } from "./shell";
 import HomePage from "./home";
 import MethodologyPage from "./methodology";
@@ -155,10 +156,12 @@ function ApplyRoute() {
 }
 export function App() {
   return (
-    <PrototypeProvider>
-      <HashRouter>
-        <AppRoutes />
-      </HashRouter>
-    </PrototypeProvider>
+    <AppErrorBoundary>
+      <PrototypeProvider>
+        <HashRouter>
+          <AppRoutes />
+        </HashRouter>
+      </PrototypeProvider>
+    </AppErrorBoundary>
   );
 }

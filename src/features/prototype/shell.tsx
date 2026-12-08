@@ -25,6 +25,15 @@ export function Notice({ children }: { children: ReactNode }) {
     </div>
   );
 }
+/** Shell strip that tells every visitor this is a prototype with fictional data. */
+export function PrototypeStrip() {
+  return (
+    <p className="k1-proto-strip">
+      <strong>Prototyp do ćwiczeń</strong> · firmy, oferty i osoby są fikcyjne · nie wpisuj
+      prawdziwych danych · <Link to="/polityka-prywatnosci">jak działa prototyp</Link>
+    </p>
+  );
+}
 /** Page heading inside a K1 window, with an optional action on the right. */
 export function PageTitle({ children, action }: { children: ReactNode; action?: ReactNode }) {
   return (
@@ -273,6 +282,7 @@ export function Shell() {
           )}
         </nav>
       </header>
+      <PrototypeStrip />
       <main id="main" ref={main} tabIndex={-1} className="k1-main outline-none">
         {issue && (
           <Notice>

@@ -1651,3 +1651,110 @@ test("P13 screens reflow at 1280/850/390/320 with long Polish content and pass a
   const saveAxe = await new AxeBuilder({ page }).include("[role=dialog]").analyze();
   expect(saveAxe.violations).toEqual([]);
 });
+
+test("every route tells visitors it is a prototype with fictional data", async ({ page }) => {
+  const strip = page.locator(".k1-proto-strip");
+  for (const width of [1280, 390, 320]) {
+    await page.setViewportSize({ width, height: 800 });
+    for (const path of ["/#/", "/#/oferty", "/#/oferty/ai-product-manager"]) {
+      await page.goto(path);
+      await expect(strip).toContainText("Prototyp do ćwiczeń");
+      await expect(strip).toContainText("nie wpisuj prawdziwych danych");
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
+        true,
+      );
+    }
+  }
+  await choose(page, "Karolina Wiśniewska");
+  await expect(strip).toBeVisible();
+  await strip.getByRole("link", { name: "jak działa prototyp" }).click();
+  await expect(page.getByRole("heading", { name: "Prywatność prototypu" })).toBeVisible();
+  const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa"]).analyze();
+  expect(results.violations).toEqual([]);
+});
+
+test("two tabs keep each other's changes and their own person", async ({ context }) => {
+  const candidate = await context.newPage();
+  await choose(candidate, "Anna Kowalska");
+  const employer = await context.newPage();
+  await choose(employer, "Karolina Wiśniewska");
+
+  await candidate.goto("/#/oferty");
+  await expect(candidate.locator(".k1-person")).toContainText("Anna Kowalska");
+  await candidate
+    .getByRole("button", { name: /^Zapisz ofertę:/ })
+    .nth(0)
+    .click();
+
+  await employer.goto("/#/app/organizacja");
+  await employer.getByLabel("Opis firmy").fill("Opis zapisany w drugiej karcie.");
+  await employer.getByRole("button", { name: "Zapisz dane firmy" }).click();
+  await expect(employer.getByRole("status")).toContainText("zostały zapisane");
+
+  await candidate
+    .getByRole("button", { name: /^Zapisz ofertę:/ })
+    .nth(1)
+    .click();
+  await expect(candidate.locator(".k1-person")).toContainText("Anna Kowalska");
+
+  const stored = stateSchema.parse(
+    JSON.parse(
+      (await candidate.evaluate((key) => localStorage.getItem(key), STORAGE_KEY)) ?? "null",
+    ),
+  );
+  expect(stored.saved.filter((x) => x.candidateId === "candidate-anna")).toHaveLength(2);
+  expect(stored.companies.map((x) => x.description)).toContain("Opis zapisany w drugiej karcie.");
+  await employer.goto("/#/app/kandydaci");
+  await expect(employer.locator(".k1-person")).toContainText("Karolina Wiśniewska");
+});
+
+test("unexpected render error shows a recovery screen with the saved data", async ({ page }) => {
+  await choose(page, "Anna Kowalska");
+  const saved = await page.evaluate((key) => localStorage.getItem(key), STORAGE_KEY);
+  await page.addInitScript(() => {
+    if (sessionStorage.getItem("break-render") !== "off")
+      String.prototype.localeCompare = () => {
+        throw new Error("Forced test failure");
+      };
+  });
+  await page.goto("/#/oferty");
+  await page.reload();
+  await expect(page.getByRole("heading", { name: "Coś poszło nie tak" })).toBeVisible();
+  const download = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Pobierz zapisane dane" }).click();
+  const file = await (await download).path();
+  expect(await readFile(file, "utf8")).toBe(saved);
+  await page.evaluate(() => sessionStorage.setItem("break-render", "off"));
+  await page.getByRole("button", { name: "Odśwież stronę" }).click();
+  await expect(page.getByRole("heading", { name: "Coś poszło nie tak" })).toHaveCount(0);
+  await expect(page.locator(".k1-person")).toContainText("Anna Kowalska");
+});
+
+test("a tab with unsaved in-memory changes is not overwritten by another tab", async ({
+  context,
+}) => {
+  const failing = await context.newPage();
+  await failing.addInitScript(() => {
+    Object.defineProperty(Storage.prototype, "setItem", {
+      value() {
+        throw new Error("Storage denied");
+      },
+    });
+  });
+  await choose(failing, "Anna Kowalska");
+  await failing.goto("/#/oferty");
+  await failing
+    .getByRole("button", { name: /^Zapisz ofertę:/ })
+    .nth(0)
+    .click();
+  const other = await context.newPage();
+  await choose(other, "Karolina Wiśniewska");
+  await expect(failing.getByRole("status").first()).toContainText(
+    "Inna karta zapisała nowsze dane",
+  );
+  await expect(failing.locator(".k1-person")).toContainText("Anna Kowalska");
+  await expect(failing.getByRole("button", { name: /^Zapisz ofertę:/ }).nth(0)).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+});
