@@ -3,6 +3,7 @@ import { Button, buttonVariants } from "@/components/ui/button";
 import { Window } from "@/components/window";
 import { STORAGE_KEY } from "./storage";
 import { downloadText } from "./settings";
+import { captureError } from "@/lib/analytics";
 
 function storedScenario() {
   try {
@@ -57,6 +58,9 @@ export class AppErrorBoundary extends Component<{ children: ReactNode }, { faile
   state = { failed: false };
   static getDerivedStateFromError() {
     return { failed: true };
+  }
+  componentDidCatch(error: unknown) {
+    captureError(error, { source: "app_error_boundary" });
   }
   render() {
     return this.state.failed ? <ErrorScreen /> : this.props.children;

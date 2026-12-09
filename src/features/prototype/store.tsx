@@ -1,6 +1,8 @@
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { initialState, transition, type Action, type State } from "./model";
 import { STORAGE_KEY, parseState, readState, saveState, type StoragePort } from "./storage";
+import { analyticsEventFor } from "./analytics-events";
+import { setContext, track } from "@/lib/analytics";
 function browserStorage(): StoragePort | null {
   try {
     return window.localStorage;
@@ -37,7 +39,17 @@ function useStore() {
   }
   function run(action: Action) {
     try {
-      commit(transition(latest.current, action));
+      const before = latest.current;
+      commit(transition(before, action));
+      // Analytics must never turn a saved change into a visible error.
+      try {
+        const event = analyticsEventFor(action, before);
+        if (event) track(event.name, event.properties);
+        if (event?.name === "persona_selected" || event?.name === "persona_cleared")
+          setContext({ persona_role: (event.properties.role as string | null) ?? null });
+      } catch {
+        // Ignored: the scenario change is already committed.
+      }
       return true;
     } catch (e) {
       setError(
@@ -52,6 +64,7 @@ function useStore() {
     try {
       const next = parseState(raw);
       commit(next, true);
+      track("scenario_imported");
       return true;
     } catch (e) {
       setError((e as Error).message);
@@ -100,7 +113,10 @@ function useStore() {
     run,
     importState,
     clearError: () => setError(""),
-    reset: () => commit(initialState(), true),
+    reset: () => {
+      commit(initialState(), true);
+      track("scenario_reset");
+    },
   };
 }
 type Store = ReturnType<typeof useStore>;
